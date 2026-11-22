@@ -93,7 +93,9 @@
                                     <th>{{ __('Barcode') }}</th>
                                     <th>{{ __('Category') }}</th>
                                     <th>{{ __('Brand') }}</th>
+                                    @if(!is_salesman())
                                     <th>{{ __('Cost') }}</th>
+                                    @endif
                                     <th>{{ __('Status') }}</th>
                                     <th class="header_style_right">{{ __('Action') }}</th>
                                 </tr>
@@ -112,7 +114,9 @@
                                         <td>{{ $data->barcode }}</td>
                                         <td>{{ $data->category->name }}</td>
                                         <td>{{ ($data->brand_id==NULL)? __('No Brand') :$data->brand->name }}</td>
+                                        @if(!is_salesman())
                                         <td>{{ $data->purchase_price }}</td>
+                                        @endif
                                         <td>
 
                                             @if($data->status == 1 )

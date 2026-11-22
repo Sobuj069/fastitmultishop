@@ -268,12 +268,14 @@
                             </div>
 
                             <!-- Purchase Value -->
+                            @if(!is_salesman())
                             <div class="kpi-item text-center" style="min-width: 130px;">
                                 <div class="kpi-label text-muted" style="font-size: 12px; font-weight: 600; text-transform: none;">{{ __('Purchase Value:') }}</div>
                                 <div class="kpi-value" style="color: #16a34a;">
                                     {{ number_format($grand_purchase_value ?? 0, 2) }} <span style="font-size: 16px; font-weight: 700;">{{ empty(get_setting('com_currency')) ? 'Tk' : get_setting('com_currency') }}</span>
                                 </div>
                             </div>
+                            @endif
 
                             <!-- MRP Value -->
                             <div class="kpi-item text-center" style="min-width: 130px;">

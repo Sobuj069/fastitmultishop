@@ -202,7 +202,7 @@
             </a>
 
             <!-- Purchase Card -->
-            @if (check_permission('dashboard.dashboard'))
+            @if (check_permission('dashboard.dashboard') && !is_salesman())
             <a href="{{ route('purchase.index') }}" class="block group">
                 <div class="stat-card bg-white dark:bg-slate-800 rounded-lg shadow-sm border-t-4 border-blue-500 p-3 flex flex-col justify-between h-full">
                     <div class="flex justify-between items-start">
@@ -252,7 +252,7 @@
             </a>
 
             <!-- Profit Card -->
-            @if (check_permission('dashboard.dashboard'))
+            @if (check_permission('dashboard.dashboard') && !is_salesman())
             <a href="{{ route('report.profit-loss') }}" class="block group">
                 <div class="stat-card bg-white dark:bg-slate-800 rounded-lg shadow-sm border-t-4 border-purple-500 p-3 flex flex-col justify-between h-full">
                     <div class="flex justify-between items-start">
@@ -339,6 +339,7 @@
                     
                     <!-- Row 1: Purchase -->
                     <!-- Purchase Due -->
+                    @if(!is_salesman())
                     <a href="{{ route('report.supplier-due') }}" class="group flex items-center justify-start gap-4 p-3 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm hover:border-slate-500 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-all text-slate-900">
                         <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-full bg-red-50 dark:bg-red-900/30 flex items-center justify-center text-red-500 dark:text-red-400 text-xs shrink-0">
@@ -348,6 +349,7 @@
                         </div>
                         <span class="text-slate-900 dark:text-white font-bold">{{ $currency }} {{ number_format($total_pur_due, 0) }}</span>
                     </a>
+                    @endif
 
                     <!-- Overall Purchase -->
                   
@@ -362,6 +364,7 @@
                         <span class="text-slate-900 dark:text-white font-bold">{{ $currency }} {{ number_format($total_sale_due, 0) }}</span>
                     </a>
                     <!-- Row 2: Sales -->
+                   @if(!is_salesman())
                    <a href="{{ route('purchase.index') }}" class="group flex items-center justify-start gap-4 p-3 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm hover:border-slate-500 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-all text-slate-900">
                         <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-500 dark:text-blue-400 text-xs shrink-0">
@@ -371,6 +374,7 @@
                         </div>
                         <span class="text-slate-900 dark:text-white font-bold">{{ $currency }} {{ number_format($total_pur_amount, 0) }}</span>
                     </a>
+                    @endif
 
                     <!-- Collective Sales -->
                     <a href="{{ route('invoice.index') }}" class="group flex items-center justify-start gap-4 p-3 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm hover:border-slate-500 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-all text-slate-900">
@@ -387,6 +391,7 @@
 
                     <!-- Row 3: Stock -->
                     <!-- Stock Valuation (Purchase Rate) -->
+                    @if(!is_salesman())
                     <a href="{{ route('report.stock') }}" class="group flex items-center justify-start gap-4 p-3 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm hover:border-slate-500 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-all text-slate-900">
                         <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-full bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center text-violet-500 dark:text-violet-400 text-xs shrink-0">
@@ -396,6 +401,7 @@
                         </div>
                         <span class="text-slate-900 dark:text-white font-bold">{{ $currency }} {{ number_format($totalPrice, 0) }}</span>
                     </a>
+                    @endif
 
                     <!-- Stock Valuation (Sale Rate) -->
                     <a href="{{ route('report.stock') }}" class="group flex items-center justify-start gap-4 p-3 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm hover:border-slate-500 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-all text-slate-900">

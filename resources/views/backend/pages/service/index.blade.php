@@ -76,7 +76,9 @@
                                     <th>{{ __('Branch') }}</th>
                                     <th>{{ __('Name') }}</th>
                                     <th>{{ __('Barcode') }}</th>
+                                    @if(!is_salesman())
                                     <th>{{ __('Cost Price') }}</th>
+                                    @endif
                                     <th>{{ __('Sale Price') }}</th>
                                     <th>{{ __('Status') }}</th>
                                     <th class="header_style_right">{{ __('Action') }}</th>
@@ -118,7 +120,9 @@
                                         </td>
                                         <td>{{ $data->name }}</td>
                                         <td>{{ $data->barcode }}</td>
+                                        @if(!is_salesman())
                                         <td>{{ number_format($data->purchase_price ?? 0, 2) }}</td>
+                                        @endif
                                         <td>{{ number_format($data->selling_price ?? 0, 2) }}</td>
                                         <td>
                                             @if($data->status == 1 )

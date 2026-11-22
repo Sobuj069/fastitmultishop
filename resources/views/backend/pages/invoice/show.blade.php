@@ -229,7 +229,9 @@
                                     <th>{{ __('Rate') }}</th>
                                     <th>{{ __('Discount') }}</th>
                                     <th>{{ __('Subtotal') }}</th>
+                                    @if(!is_salesman())
                                     <th>{{ __('Profit') }}</th>
+                                    @endif
                                 </tr>
                             </thead>
                             <tbody>
@@ -295,7 +297,9 @@
                                             @endif
                                         </td>
                                         <td>{{ number_format($comb_subtotal, 2) }}</td>
+                                        @if(!is_salesman())
                                         <td class="text-success font-weight-bold">{{ number_format($item_profit, 2) }}</td>
+                                        @endif
                                     </tr>
                                 @endforeach
                             </tbody>

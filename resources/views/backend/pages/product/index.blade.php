@@ -114,7 +114,9 @@
                                     @if (env('APP_SUB_CATEGORY') == 'yes')
                                         <th>{{ __('Sub Category') }}</th>
                                     @endif
+                                    @if (!is_salesman())
                                     <th>{{ __('Cost') }}</th>
+                                    @endif
                                     <th>{{ __('Price') }}</th>
                                     <th></th>
                                     <th class="header_style_right">{{ __('Action') }}</th>
@@ -191,7 +193,9 @@
                                         @if (env('APP_SUB_CATEGORY') == 'yes')
                                             <td>{{ $data->subCategory?->name ?? '-' }}</td>
                                         @endif
+                                        @if (!is_salesman())
                                         <td>{{ $data->purchase_price }}</td>
+                                        @endif
                                         <td>{{ $data->selling_price }}</td>
                                         <td>
                                             <a href="#" class="btn btn-primary-rgba generated_barcode"

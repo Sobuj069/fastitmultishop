@@ -785,7 +785,7 @@
                     @endif
                     <td>
                     <input type="number" style="min-width: 100px;" value="${data.product.selling_price}" class="form-control rate" name="rate[${data.product.id}]" />
-                    @if (env('SHOW_COST_RATE_IN_POS') == 'yes')
+                    @if (env('SHOW_COST_RATE_IN_POS') == 'yes' && !is_salesman())
                         <div class="text-danger small mt-1 font-weight-bold text-center cost-rate-label" style="font-size: 11px;">
                             Cost: ${parseFloat(data.product.purchase_price || 0).toFixed(2)}
                         </div>

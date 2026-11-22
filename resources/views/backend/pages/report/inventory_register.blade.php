@@ -118,7 +118,7 @@
                                     <th colspan="2">{{ __('Adjustment') }}</th>
                                     <th colspan="4">{{ __('Sales') }}</th>
                                     <th colspan="2">{{ __('Ending Balance') }}</th>
-                                    <th colspan="2" class="header_style_right">{{ __('Unit') }}</th>
+                                    <th colspan="{{ is_salesman() ? 1 : 2 }}" class="header_style_right">{{ __('Unit') }}</th>
                                 </tr>
                                 <tr>
                                     <!-- Opening Balance -->
@@ -150,7 +150,9 @@
                                     <th>{{ __('Qty') }}</th>
                                     <th>{{ __('Value') }}</th>
                                     <!-- Unit -->
+                                    @if(!is_salesman())
                                     <th>{{ __('Price') }}</th>
+                                    @endif
                                     <th>{{ __('Name') }}</th>
                                 </tr>
                             </thead>
@@ -225,7 +227,9 @@
                                         <td class="font-weight-bold text-primary">{{ number_format($row['ending_qty'], 2) }}</td>
                                         <td class="font-weight-bold text-primary">{{ number_format($row['ending_value'], 2) }}</td>
                                         <!-- Unit -->
+                                        @if(!is_salesman())
                                         <td>{{ number_format($row['product']->purchase_price, 2) }}</td>
+                                        @endif
                                         <td>{{ $row['product']->unit?->name ?? 'pcs' }}</td>
                                     </tr>
                                 @empty
@@ -267,7 +271,7 @@
                                         <td>{{ number_format($tot_end_qty, 2) }}</td>
                                         <td>{{ number_format($tot_end_val, 2) }}</td>
                                         <!-- Unit -->
-                                        <td colspan="2"></td>
+                                        <td colspan="{{ is_salesman() ? 1 : 2 }}"></td>
                                     </tr>
                                 </tfoot>
                             @endif

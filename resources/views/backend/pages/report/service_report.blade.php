@@ -74,10 +74,14 @@
                                         <th>{{ __('Service/Product') }}</th>
                                         <th>{{ __('Quantity') }}</th>
                                         <th>{{ __('Sale Price') }}</th>
+                                        @if(!is_salesman())
                                         <th>{{ __('Cost Price') }}</th>
+                                        @endif
                                         <th>{{ __('Total Sale') }}</th>
                                         <th>{{ __('Discount') }}</th>
+                                        @if(!is_salesman())
                                         <th class="header_style_right">{{ __('Total Profit') }}</th>
+                                        @endif
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -127,17 +131,21 @@
                                                 <td>{{ $item->product?->name }}</td>
                                                 <td>{{ $qty }}</td>
                                                 <td>{{ number_format($item->price, 2) }}</td>
+                                                @if(!is_salesman())
                                                 <td>{{ number_format($item_cost_price, 2) }}</td>
+                                                @endif
                                                 <td>{{ number_format($sale_subtotal, 2) }}</td>
                                                 <td>{{ number_format($item_discount, 2) }}</td>
+                                                @if(!is_salesman())
                                                 <td class="table_data_style_right font-weight-bold {{ $profit >= 0 ? 'text-success' : 'text-danger' }}">
                                                     {{ number_format($profit, 2) }}
                                                 </td>
+                                                @endif
                                             </tr>
                                         @endforeach
                                     @empty
                                         <tr>
-                                            <td colspan="11" class="text-center text-danger no_data_style">{{ __('No Data Found') }}</td>
+                                            <td colspan="{{ is_salesman() ? 9 : 11 }}" class="text-center text-danger no_data_style">{{ __('No Data Found') }}</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -145,10 +153,12 @@
                                     <tr class="header_bg" style="font-size: 16px; font-weight: 700; font-family:sans-serif; background: #000ce2; color: white;">
                                         <td class="header_style_left" style="background: #000ce2; color: white;" colspan="5"> <strong>{{ __('Total:') }}</strong></td>
                                         <td style="background: #000ce2; color: white;"><strong>{{ $grand_total_qty }}</strong></td>
-                                        <td colspan="2" style="background: #000ce2; color: white;"></td>
+                                        <td colspan="{{ is_salesman() ? 1 : 2 }}" style="background: #000ce2; color: white;"></td>
                                         <td style="background: #000ce2; color: white;"><strong>{{ number_format($grand_total_sale, 2) }}</strong></td>
                                         <td style="background: #000ce2; color: white;"><strong>{{ number_format($grand_total_discount, 2) }}</strong></td>
+                                        @if(!is_salesman())
                                         <td class="header_style_right" style="background: #000ce2; color: white;"><strong>{{ number_format($grand_total_profit, 2) }}</strong></td>
+                                        @endif
                                     </tr>
                                 </tfoot>
                             </table>

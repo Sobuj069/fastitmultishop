@@ -23,6 +23,42 @@ use Picqer\Barcode\BarcodeGeneratorSVG;
 
 class OthersController extends Controller
 {
+    /**
+     * Remove or zero-out purchase_price if the current user is a salesman
+     */
+    private function sanitizeProductForSalesman($product)
+    {
+        if (function_exists('is_salesman') && is_salesman() && $product) {
+            if ($product instanceof \Illuminate\Database\Eloquent\Model) {
+                $product->purchase_price = 0;
+                $product->makeHidden(['purchase_price']);
+                if ($product->relationLoaded('variations') || $product->relationLoaded('product_variations')) {
+                    $vars = $product->product_variations ?: $product->variations;
+                    if ($vars) {
+                        foreach ($vars as $v) {
+                            $v->purchase_price = 0;
+                            $v->makeHidden(['purchase_price']);
+                        }
+                    }
+                }
+            } elseif (is_array($product)) {
+                $product['purchase_price'] = 0;
+                unset($product['purchase_price']);
+            }
+        }
+        return $product;
+    }
+
+    private function sanitizeProductsCollectionForSalesman($products)
+    {
+        if (function_exists('is_salesman') && is_salesman() && $products) {
+            foreach ($products as $p) {
+                $this->sanitizeProductForSalesman($p);
+            }
+        }
+        return $products;
+    }
+
     
      public function customerPrintInvoice($id)
     {
@@ -71,6 +107,7 @@ class OthersController extends Controller
             ->where('status', 1)
             ->orderBy('name', 'asc')
             ->get();
+        $this->sanitizeProductsCollectionForSalesman($products);
         return response()->json($products);
     }
 
@@ -101,6 +138,7 @@ class OthersController extends Controller
                     $product->stock_qty         = (float) product_fake_stock_val($product, $activeBranchId);
                 }
                 $product->matched_variation_id = $resolved['variation_id'];
+                $this->sanitizeProductForSalesman($product);
                 return response()->json([$product]);
             }
         }
@@ -170,6 +208,7 @@ class OthersController extends Controller
                 });
         }
 
+        $this->sanitizeProductsCollectionForSalesman($products);
         return response()->json($products);
     }
     
@@ -181,6 +220,7 @@ class OthersController extends Controller
         $data['imeis'] = SerialNumber::where('product_id', $my_id)->where('status', 1)->pluck('serial');
         $data['brand'] = Brand::find($data['product']->brand_id);
 
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
 
@@ -211,6 +251,7 @@ class OthersController extends Controller
                     $product->purchase_price   = round(product_purchase_unit_cost($product, $activeBranchId, $resolved['variation_id']), 2);
                 }
                 $product->matched_variation_id = $resolved['variation_id'];
+                $this->sanitizeProductForSalesman($product);
                 return response()->json([$product]);
             }
         }
@@ -289,6 +330,7 @@ class OthersController extends Controller
                     return $product;
                 });
         }
+        $this->sanitizeProductsCollectionForSalesman($products);
         return response()->json($products);
     }
 
@@ -323,7 +365,8 @@ class OthersController extends Controller
                 $data['product']->warranty_unit = $imeis_first->warranty_unit;
             }
 
-            return response()->json($data);
+            if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
+        return response()->json($data);
         }
         
         return response()->json(['error' => 'Product not found'], 404);
@@ -432,6 +475,7 @@ class OthersController extends Controller
     {
         $query = request('req');
         $products = Product::where('name', 'LIKE', "%$query%")->orWhere('barcode', 'LIKE', "%$query%")->get();
+        $this->sanitizeProductsCollectionForSalesman($products);
         return response()->json($products);
     }
 
@@ -439,6 +483,7 @@ class OthersController extends Controller
     {
         $query = request('req');
         $products = UsedProduct::where('name', 'LIKE', "%$query%")->orWhere('barcode', 'LIKE', "%$query%")->where('status', 1)->limit(10)->get();
+        $this->sanitizeProductsCollectionForSalesman($products);
         return response()->json($products);
     }
 
@@ -473,6 +518,7 @@ class OthersController extends Controller
             }
         }
 
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
 
@@ -511,9 +557,9 @@ class OthersController extends Controller
             $dataa = [];
 
             foreach ($variations as $variation) {
-                $varPurchasePrice = function_exists('product_purchase_unit_cost')
+                $varPurchasePrice = (function_exists('is_salesman') && is_salesman()) ? 0 : (function_exists('product_purchase_unit_cost')
                     ? round(product_purchase_unit_cost($data['product'], $activeBranchId, $variation->id), 2)
-                    : (float) $data['product']->purchase_price;
+                    : (float) $data['product']->purchase_price);
 
                 $dataa[] = [
                     'id'             => $variation->id,
@@ -548,6 +594,7 @@ class OthersController extends Controller
             }
         }
 
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
 
@@ -561,6 +608,7 @@ class OthersController extends Controller
         $data['stock_qty'] = used_product_stock_check($data['product']);
         // $data['brand'] = Brand::find($data['product']->brand_id);
 
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
 
@@ -641,6 +689,7 @@ class OthersController extends Controller
             }
         }
 
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
     public function productScPosDetails($my_id)
@@ -689,7 +738,8 @@ class OthersController extends Controller
                 }
             }
     
-            return response()->json($data);
+            if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
+        return response()->json($data);
         } catch (\Exception $e) {
             return response()->json([
                 'error' => true,
@@ -702,6 +752,7 @@ class OthersController extends Controller
     {
         $from_bank_id = $request->from_bank_id;
         $data = BankAccount::whereNot('id', $from_bank_id)->get();
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
 
@@ -709,6 +760,7 @@ class OthersController extends Controller
     {
         $bank_id = $request->bank_id;
         $data['balance'] = current_balance($bank_id);
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
 
@@ -722,6 +774,7 @@ class OthersController extends Controller
         $data['invoice_due'] = $invoice_due;
         $data['walletBalance'] = open_balance_customer($my_id, $customer->due_amount);
         $data['total_due'] = $data['invoice_due'] + $data['walletBalance'];
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
 
@@ -734,6 +787,7 @@ class OthersController extends Controller
         $data['due_purchase'] = $due_purchase;
         $data['purchase_due'] = $purchase_due;
         $data['walletBalance'] = open_balance_supplier($my_id, $supplier->due_amount, $supplier->advance_amount);
+        if (isset($data['product'])) { $this->sanitizeProductForSalesman($data['product']); }
         return response()->json($data);
     }
     public function findCustomerDue(Request $request)

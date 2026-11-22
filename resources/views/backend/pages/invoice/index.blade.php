@@ -596,11 +596,17 @@
                                                               <th>{{ __('Item Name') }}</th>
                                                               <th>{{ __('Qty') }}</th>
                                                               <th>{{ __('Sale Rate') }}</th>
+                                                              @if(!is_salesman())
                                                               <th>{{ __('Purchase Rate') }}</th>
+                                                              @endif
                                                               <th>{{ __('Discount') }}</th>
                                                               <th>{{ __('Sale Subtotal') }}</th>
+                                                              @if(!is_salesman())
                                                               <th>{{ __('Purchase Subtotal') }}</th>
+                                                              @endif
+                                                              @if(!is_salesman())
                                                               <th>{{ __('Profit') }}</th>
+                                                              @endif
                                                           </tr>
                                                       </thead>
                                                       <tbody>
@@ -656,11 +662,17 @@
                                                                       @endif
                                                                   </td>
                                                                   <td>{{ number_format($m_item->rate, 2) }}</td>
+                                                                  @if(!is_salesman())
                                                                   <td>{{ number_format($unit_pur_rate, 2) }}</td>
+                                                                  @endif
                                                                   <td>{{ $m_item->product_discount }}</td>
                                                                   <td>{{ number_format($tot_subtotal, 2) }}</td>
+                                                                  @if(!is_salesman())
                                                                   <td>{{ number_format($tot_pur_subtotal, 2) }}</td>
+                                                                  @endif
+                                                                  @if(!is_salesman())
                                                                   <td class="text-success font-weight-bold">{{ number_format($m_profit, 2) }}</td>
+                                                                  @endif
                                                               </tr>
                                                           @endforeach
                                                       </tbody>
@@ -669,12 +681,14 @@
 
                                              <div class="row">
                                                  <!-- Profit summary -->
+                                                 @if(!is_salesman())
                                                  <div class="col-md-6 mb-2">
                                                      <div class="p-2 rounded bg-light-success d-flex justify-content-between align-items-center" style="border: 1.5px solid #a7f3d0;">
                                                          <span class="font-weight-bold text-success"><i class="feather icon-trending-up mr-1"></i> {{ __('Total Profit') }}</span>
                                                          <span class="font-weight-bold text-success" style="font-size: 15px;">{{ number_format($modal_total_profit - $data->discount_amount, 2) }}</span>
                                                      </div>
                                                  </div>
+                                                 @endif
 
                                                  <!-- Auditing/Create info -->
                                                  <div class="col-md-6 text-right">

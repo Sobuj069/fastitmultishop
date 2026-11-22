@@ -752,7 +752,7 @@
                             let stockDisplay = item.stock_qty_text || item.stock_qty;
                             return {
                                 id: item.id,
-                                label: item.name + " (" + (item.purchase_price || 0) + " {{ empty(get_setting('com_currency')) ? 'TK' : get_setting('com_currency') }}) [Stock: " + stockDisplay + "] - " + (item.barcode || ''),
+                                label: item.name + (@if(!is_salesman()) " (" + (item.purchase_price || 0) + " {{ empty(get_setting('com_currency')) ? 'TK' : get_setting('com_currency') }}) " @else " " @endif) + "[Stock: " + stockDisplay + "] - " + (item.barcode || ''),
                                 value: item.name + " " + (item.barcode || ''),
                                 price: item.purchase_price,
                                 barcode: item.barcode || '',

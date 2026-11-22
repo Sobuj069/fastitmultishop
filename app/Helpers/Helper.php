@@ -3389,3 +3389,51 @@ if (!function_exists('should_show_license_payment_qr')) {
         return (bool)($info['is_expiring'] || $info['is_expired']);
     }
 }
+
+if (!function_exists('is_salesman')) {
+    /**
+     * Check if the given or currently authenticated user is a salesman / salesperson.
+     *
+     * @param \App\Models\User|null $user
+     * @return bool
+     */
+    function is_salesman($user = null)
+    {
+        $user = $user ?: auth()->user();
+        if (!$user) {
+            return false;
+        }
+
+        // Check by role relation if loaded, or query by role_id
+        $role = $user->role;
+        if (!$role && !empty($user->role_id)) {
+            $role = \App\Models\Role::find($user->role_id);
+        }
+
+        if ($role) {
+            $slug = strtolower(trim($role->slug ?? ''));
+            $name = strtolower(trim($role->name ?? ''));
+            $salesmanKeywords = ['salesman', 'sales-person', 'sales_man', 'staff', 'sales'];
+            if (in_array($slug, $salesmanKeywords) || in_array($name, ['salesman', 'sales person', 'sales-person', 'staff', 'sales'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+if (!function_exists('can_view_purchase_price')) {
+    /**
+     * Determine whether the user can view purchase / cost rate.
+     * Salesmen can NEVER view purchase rate.
+     *
+     * @param \App\Models\User|null $user
+     * @return bool
+     */
+    function can_view_purchase_price($user = null)
+    {
+        return !is_salesman($user);
+    }
+}
+

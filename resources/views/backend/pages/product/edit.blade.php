@@ -238,13 +238,17 @@
                                 </div>
                             @endif
                             {{-- Price --}}
+                            @if (!is_salesman())
                             <div class="mt-2 col-md-6">
-                                <label for="purchase_price" class="form-label fw-bold">Purchase Price *</label>
+                                <label for="purchase_price" class="form-label fw-bold">{{ __('Purchase Price *') }}</label>
                                 <input type="number" step="any" class="form-control" name="purchase_price" id="purchase_price"
                                     value="{{ $data->purchase_price }}">
                                 <div class="errors">
                                     {{ $errors->has('purchase_price') ? $errors->first('purchase_price') : '' }}</div>
                             </div>
+                            @else
+                                <input type="hidden" name="purchase_price" id="purchase_price" value="{{ $data->purchase_price }}">
+                            @endif
                             <div class="mt-2 col-md-6">
                                 <label class="form-label fw-bold">Sale Price *</label>
                                 <input type="number" step="any" class="form-control" value="{{ $data->dis_selling_price ?? 0 }}"

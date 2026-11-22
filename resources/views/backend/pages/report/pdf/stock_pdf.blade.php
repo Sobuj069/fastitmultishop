@@ -22,7 +22,9 @@
                         <th>Purchase Return</th>
                         <th>Damage</th>
                         <th>Available Stock</th>
+                        @if(!is_salesman())
                         <th>Available Price</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -47,7 +49,9 @@
                             <td>{{ $return_pur_qty }}</td>
                             <td>{{ $damaged_qty }}</td>
                             <td>{{ $stock_qty }}</td>
+                            @if(!is_salesman())
                             <td>{{ $stock }} {{ empty(get_setting('com_currency')) ? : get_setting('com_currency') }}</td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
