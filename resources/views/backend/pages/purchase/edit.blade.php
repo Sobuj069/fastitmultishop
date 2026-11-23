@@ -71,6 +71,55 @@
         .table-responsive {
             overflow-x: auto;
         }
+    
+        .purchase-items-table {
+            min-width: 720px;
+        }
+        .purchase-items-table th,
+        .purchase-items-table td {
+            vertical-align: middle !important;
+            font-size: 13px;
+        }
+        .purchase-summary-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .purchase-summary-card .summary-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .purchase-summary-card .summary-input-wrap {
+            width: 170px;
+            max-width: 55%;
+        }
+        .purchase-summary-card .select2-container {
+            width: 100% !important;
+        }
+        @media (max-width: 767.98px) {
+            .purchase-items-table th,
+            .purchase-items-table td {
+                font-size: 12px !important;
+                padding: 6px 4px !important;
+            }
+            .purchase-summary-card {
+                margin-top: 15px;
+            }
+            .purchase-summary-card .summary-row {
+                margin-bottom: 10px;
+            }
+            .purchase-summary-card .summary-input-wrap {
+                width: 150px;
+                max-width: 55%;
+            }
+            .card-body {
+                padding: 12px !important;
+            }
+        }
+
     </style>
 @endpush
 @section('content')
@@ -135,7 +184,7 @@
                         </div>
                         <div class="cart-head">
                             <div class="table-responsive">
-                                <table class="table table-striped text-center">
+                                <table class="table table-striped text-center purchase-items-table" style="min-width: 720px;">
                                     <thead>
                                         <tr class="header_bg">
                                             {{-- <th class="header_style_left" width="">Sl</th> --}}
@@ -299,98 +348,112 @@
                                         </tr>
                                     @endforeach
                                     </tbody>
-                                     @php
-                                         $footerColspan = 4 + (env('APP_IMEI') == 'yes' ? 1 : 0) + (env('APP_WARRANTY') == 'yes' ? 1 : 0) + (is_rack_enabled() ? 1 : 0);
-                                     @endphp
-                                     <tfoot>
-                                         <tr class="bg-light-primary">
-                                             <td colspan="{{ $footerColspan }}" class="text-right fw-bold">{{ __('Grand Total') }}</td>
-                                             <td colspan="1">
-                                                 <input type="number" step="any" style="min-width:100px"
-                                                     name="estimated_amount" value="{{ $purchase->rtn_total_amount > 0 ? $purchase->rtn_total_amount : $purchase->estimated_amount }}"
-                                                     class="form-control estimated_amount">
-                                             </td>
-                                             <td class="text-right"></td>
-                                         </tr>
-                                         {{-- Discount --}}
-                                         <tr class="bg-light-primary">
-                                             <td colspan="{{ $footerColspan }}" class="text-right fw-bold">{{ __('Discount') }}</td>
-                                             <td colspan="1">
-                                                 <input type="text" name="discount_percent" placeholder="10 or 10%"
-                                                     class="discount_percent form-control" value="{{ $purchase->discount ?? 0 }}">
-                                                 <input type="hidden" name="discount_amount" class="discount_amount"
-                                                     value="{{ $purchase->discount_amount ?? 0 }}">
-                                             </td>
-                                             <td class="text-right"></td>
-                                         </tr>
-                                         {{-- VAT --}}
-                                         @if (is_vat_enabled())
-                                         <tr class="bg-light-primary">
-                                             <td colspan="{{ $footerColspan }}" class="text-right fw-bold">{{ __('VAT') }}</td>
-                                             <td colspan="1">
-                                                 <input type="text" name="vat_percent" placeholder="5 or 5%"
-                                                     class="vat_percent form-control" value="{{ $purchase->vat ?? 0 }}">
-                                                 <input type="hidden" name="vat_amount" class="vat_amount"
-                                                     value="{{ $purchase->vat_amount ?? 0 }}">
-                                             </td>
-                                             <td class="text-right"></td>
-                                         </tr>
-                                         @else
-                                         <input type="hidden" name="vat_percent" class="vat_percent" value="{{ $purchase->vat ?? 0 }}">
-                                         <input type="hidden" name="vat_amount" class="vat_amount" value="{{ $purchase->vat_amount ?? 0 }}">
-                                         @endif
-                                         {{-- Total Amount --}}
-                                         <tr class="">
-                                             <td colspan="{{ $footerColspan }}" class="text-right fw-bold">{{ __('Payable Amount') }}</td>
-                                             <td colspan="1">
-                                                 <input type="number" step="any" name="total_amount" min="0"
-                                                     value="{{ $purchase->rtn_total_amount > 0 ? $purchase->rtn_total_amount : $purchase->total_amount }}"
-                                                     class="form-control total_amount">
-                                             </td>
-                                             <td class="text-right"></td>
-                                         </tr>
-                                         {{-- Payment Method --}}
-                                         <tr class="">
-                                             <td colspan="{{ $footerColspan - 1 }}" class="text-right fw-bold text-black">{{ __('Bank Account') }}</td>
-                                             <td colspan="1">
-                                                 <select class="select2" id="bankAmount" name="bank_id" required>
-                                                     @foreach ($bank_accounts as $bank_account)
-                                                         <option value="{{ $bank_account->id }}"
-                                                             data-bank-name="{{ $bank_account->bank_name }}"
-                                                             data-bank-balance="{{ current_balance($bank_account->id) }}">
-                                                             {{ $bank_account->bank_name }}
-                                                         </option>
-                                                     @endforeach
-                                                 </select>
-                                             </td>
-                                             <td class="text-right"></td>
-                                         </tr>
-                                         {{-- Paid Amount --}}
-                                         <tr class="">
-                                             <td colspan="{{ $footerColspan }}" class="text-right fw-bold text-black">{{ __('Paid Amount') }}</td>
-                                             <td colspan="1">
-                                                 <input type="number" step="any" name="paid_amount" min="0"
-                                                     value="{{ $purchase->rtn_total_amount > 0 ? $purchase->rtn_total_paid : $purchase->total_paid }}"
-                                                     class="form-control paid_amount" required>
-                                             </td>
-                                             <td class="text-right"></td>
-                                         </tr>
-                                         {{-- Due Amount in --}}
-                                         <tr class="bg-light-danger">
-                                             <td colspan="{{ $footerColspan }}" class="text-right fw-bold">{{ __('Due Amount') }}</td>
-                                             <td colspan="1">
-                                                 <input type="number" step="any" name="due_amount" min="0"
-                                                     value="{{ $purchase->rtn_total_amount > 0 ? $purchase->rtn_total_due : $purchase->total_due }}"
-                                                     class="form-control due_amount">
-                                             </td>
-                                             <td class="text-right"></td>
-                                         </tr>
-                                     </tfoot>
                                 </table>
-                                <div class="text-center col-md-12">
-                                    <button class="btn col-sm-6 submit_button"
-                                        style="padding: 5px 20px; background: #12b76a;color:white; border-radius:25px;margin-right: 5px">{{ __('Submit') }}</button>
+                            </div>
+
+                            {{-- Responsive Purchase Summary & Payment Section --}}
+                            <div class="row justify-content-end mt-3">
+                                <div class="col-12 col-md-8 col-lg-5 ml-auto">
+                                    <div class="card border shadow-sm purchase-summary-card mb-3">
+                                        <div class="card-body p-3">
+                                            <h6 class="font-weight-bold mb-3 text-primary border-bottom pb-2">
+                                                <i class="feather icon-credit-card mr-1"></i> {{ __('Payment Summary') }}
+                                            </h6>
+
+                                            {{-- Grand Total --}}
+                                            <div class="summary-row d-flex align-items-center justify-content-between mb-2">
+                                                <span class="font-weight-bold text-dark">{{ __('Grand Total') }}</span>
+                                                <div class="summary-input-wrap">
+                                                    <input type="number" step="any"
+                                                        name="estimated_amount" value="{{ $purchase->rtn_total_amount > 0 ? $purchase->rtn_total_amount : $purchase->estimated_amount }}"
+                                                        class="form-control form-control-sm text-right font-weight-bold estimated_amount bg-white" readonly>
+                                                </div>
+                                            </div>
+
+                                            {{-- Discount --}}
+                                            <div class="summary-row d-flex align-items-center justify-content-between mb-2">
+                                                <span class="font-weight-bold text-dark">{{ __('Discount') }}</span>
+                                                <div class="summary-input-wrap">
+                                                    <input type="text" name="discount_percent" placeholder="10 or 10%"
+                                                        class="discount_percent form-control form-control-sm text-right bg-white" value="{{ $purchase->discount ?? 0 }}">
+                                                    <input type="hidden" name="discount_amount" class="discount_amount"
+                                                        value="{{ $purchase->discount_amount ?? 0 }}">
+                                                </div>
+                                            </div>
+
+                                            {{-- VAT --}}
+                                            @if (is_vat_enabled())
+                                            <div class="summary-row d-flex align-items-center justify-content-between mb-2">
+                                                <span class="font-weight-bold text-dark">{{ __('VAT') }}</span>
+                                                <div class="summary-input-wrap">
+                                                    <input type="text" name="vat_percent" placeholder="5 or 5%"
+                                                        class="vat_percent form-control form-control-sm text-right bg-white" value="{{ $purchase->vat ?? 0 }}">
+                                                    <input type="hidden" name="vat_amount" class="vat_amount"
+                                                        value="{{ $purchase->vat_amount ?? 0 }}">
+                                                </div>
+                                            </div>
+                                            @else
+                                            <input type="hidden" name="vat_percent" class="vat_percent" value="{{ $purchase->vat ?? 0 }}">
+                                            <input type="hidden" name="vat_amount" class="vat_amount" value="{{ $purchase->vat_amount ?? 0 }}">
+                                            @endif
+
+                                            {{-- Payable Amount --}}
+                                            <div class="summary-row d-flex align-items-center justify-content-between mb-2 pt-2 border-top">
+                                                <span class="font-weight-bold text-dark" style="font-size: 15px;">{{ __('Payable Amount') }}</span>
+                                                <div class="summary-input-wrap">
+                                                    <input type="number" step="any" name="total_amount" min="0"
+                                                        value="{{ $purchase->rtn_total_amount > 0 ? $purchase->rtn_total_amount : $purchase->total_amount }}"
+                                                        class="form-control form-control-sm text-right font-weight-bold text-primary total_amount bg-white" readonly style="font-size: 15px;">
+                                                </div>
+                                            </div>
+
+                                            {{-- Payment Method --}}
+                                            <div class="summary-row d-flex align-items-center justify-content-between mb-2">
+                                                <span class="font-weight-bold text-dark">{{ __('Bank Account') }}</span>
+                                                <div class="summary-input-wrap">
+                                                    <select class="select2" id="bankAmount" name="bank_id" required>
+                                                        @foreach ($bank_accounts as $bank_account)
+                                                            <option value="{{ $bank_account->id }}"
+                                                                data-bank-name="{{ $bank_account->bank_name }}"
+                                                                data-bank-balance="{{ current_balance($bank_account->id) }}">
+                                                                {{ $bank_account->bank_name }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            {{-- Paid Amount --}}
+                                            <div class="summary-row d-flex align-items-center justify-content-between mb-2">
+                                                <span class="font-weight-bold text-dark">{{ __('Paid Amount') }}</span>
+                                                <div class="summary-input-wrap">
+                                                    <input type="number" step="any" name="paid_amount" min="0"
+                                                        value="{{ $purchase->rtn_total_amount > 0 ? $purchase->rtn_total_paid : $purchase->total_paid }}"
+                                                        class="form-control form-control-sm text-right font-weight-bold paid_amount" required>
+                                                </div>
+                                            </div>
+
+                                            {{-- Due Amount --}}
+                                            <div class="summary-row d-flex align-items-center justify-content-between mb-2 p-2 rounded" style="background: #fee2e2;">
+                                                <span class="font-weight-bold text-danger">{{ __('Due Amount') }}</span>
+                                                <div class="summary-input-wrap">
+                                                    <input type="number" step="any" name="due_amount" min="0"
+                                                        value="{{ $purchase->rtn_total_amount > 0 ? $purchase->rtn_total_due : $purchase->total_due }}"
+                                                        class="form-control form-control-sm text-right font-weight-bold text-danger due_amount bg-white" readonly>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Submit Button --}}
+                                    <div class="row mb-3">
+                                        <div class="col-12 d-flex justify-content-end">
+                                            <button type="submit" class="btn save_btn submit_button"
+                                                style="padding: 7px 30px; background: #12b76a; color:white; border-radius: 6px; font-weight: 600;">{{ __('Submit') }}</button>
+                                        </div>
+                                    </div>
                                 </div>
+                            </div>
                             </div>
                         </div>
                     </div>

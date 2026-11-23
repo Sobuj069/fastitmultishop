@@ -52,9 +52,9 @@
             <span class="text-[10px] font-bold uppercase tracking-tight">{{ __('Invoice') }}</span>
         </a>
 
-        <!-- Product/Stock -->
-        <a href="{{ route('product.index') }}" 
-           class="flex-1 flex flex-col items-center justify-center gap-1 group transition-all duration-300 {{ Route::is('product.index') ? 'nav-item-active' : 'text-slate-400' }}">
+        <!-- Stock Report -->
+        <a href="{{ route('report.stock') }}" 
+           class="flex-1 flex flex-col items-center justify-center gap-1 group transition-all duration-300 {{ Route::is('report.stock') ? 'nav-item-active' : 'text-slate-400' }}">
             <div class="icon-bg w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 group-active:scale-95">
                 <i class="feather icon-box text-lg"></i>
             </div>
