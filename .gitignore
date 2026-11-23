@@ -23,3 +23,18 @@ ba/
 maki/
 upgrade/
 scratch/
+
+# Junk / Temporary directories & files
+astha/
+banna/
+mal/
+multa/
+start/
+tom/
+up/
+scratch_*
+debug_*
+fix_*
+cookie.txt
+error_log
+*.bak
