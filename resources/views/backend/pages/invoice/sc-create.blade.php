@@ -6529,7 +6529,11 @@
                     <tr id="tbody_tr" class="item-row" data-is-service="${data.product.is_service || 0}" data-product-id="${data.product.id}">
                         <td class="table_data_style_left text-left" style="width: 28%; min-width: 120px;">
                             <span class="font-weight-bold">${data.product.name}</span>
-                            ${data.product.is_service == 1 ? `<div class="text-info small mt-1 fw-bold">@if(!is_salesman())Cost: ${data.product.purchase_price || '0.00'} | @endifSale: ${data.product.selling_price || '0.00'}</div>` : ''}
+                            @if(!is_salesman())
+                            ${data.product.is_service == 1 ? `<div class="text-info small mt-1 fw-bold">Cost: ${data.product.purchase_price || '0.00'} | Sale: ${data.product.selling_price || '0.00'}</div>` : ''}
+                            @else
+                            ${data.product.is_service == 1 ? `<div class="text-info small mt-1 fw-bold">Sale: ${data.product.selling_price || '0.00'}</div>` : ''}
+                            @endif
                             <div class="mt-1">${variation_data}</div>
                             @if (env('APP_SC') == 'yes')
                             ${data.product.barcode ? `<div class="small text-muted font-monospace"><i class="fa fa-barcode mr-1"></i>${data.product.barcode}</div>` : ''}
