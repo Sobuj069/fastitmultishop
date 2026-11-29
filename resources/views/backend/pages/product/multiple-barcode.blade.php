@@ -1,14 +1,19 @@
 @extends('backend.layouts.master')
-@section('section-title', 'Product')
-@section('page-title', 'Product List')
-@if (check_permission('product.create'))
-    @section('action-button')
+@section('section-title', isset($purchase) ? __('Purchase') : __('Product'))
+@section('page-title', isset($purchase) ? __('Print Label') . ' - ' . $purchase->purchase_no : __('Print Label'))
+@section('action-button')
+    @if (isset($purchase))
+        <a href="{{ route('purchase.index') }}" class="btn add_list_btn">
+            <i class="mr-2 feather icon-arrow-left"></i>
+            {{ __('Purchase List') }}
+        </a>
+    @elseif (check_permission('product.create'))
         <a href="{{ route('product.create') }}" class="btn add_list_btn">
             <i class="mr-2 feather icon-plus"></i>
-            Add Product
+            {{ __('Add Product') }}
         </a>
-    @endsection
-@endif
+    @endif
+@endsection
 @push('css')
     <style>
         @media print {
@@ -240,8 +245,13 @@
                     <div class="barcode-print-header">
                         <h2 class="text-slate-800 dark:text-slate-100">
                             <span class="icon-wrap"><i class="fa fa-barcode"></i></span>
-                            {{ __('Multiple Barcode Print') }}
+                            {{ isset($purchase) ? __('Print Label') : __('Multiple Barcode Print') }}
                         </h2>
+                        @if (isset($purchase))
+                            <span class="badge badge-primary px-3 py-2" style="font-size: 13px; border-radius: 8px;">
+                                {{ __('Purchase No') }}: {{ $purchase->purchase_no }}
+                            </span>
+                        @endif
                     </div>
 
                     <div class="form-row">
@@ -282,6 +292,35 @@
                                                 </tr>
                                             </thead>
                                             <tbody id="table_body">
+                                                @if (!empty($prefillItems))
+                                                    @foreach ($prefillItems as $pIdx => $pItem)
+                                                        <tr>
+                                                            <td>{{ $pIdx + 1 }}</td>
+                                                            <td class="text-left">
+                                                                {{ $pItem['product_name'] }}
+                                                                <input type="hidden" name="products[]" class="product" value="{{ $pItem['product_id'] }}">
+                                                                @if (env('APP_SC') != 'yes')
+                                                                    <input type="hidden" name="variation[]" value="{{ $pItem['variation_id'] }}">
+                                                                @endif
+                                                            </td>
+                                                            <td>{{ $pItem['barcode'] }}</td>
+                                                            @if (env('APP_SC') == 'yes')
+                                                                <td>
+                                                                    {{ $pItem['variation_label'] }}
+                                                                    <input type="hidden" name="variation[]" value="{{ $pItem['variation_id'] }}">
+                                                                </td>
+                                                            @endif
+                                                            <td>
+                                                                <input type="number" value="{{ $pItem['qty'] }}" class="form-control col qty" name="qty[]" onkeydown="return event.keyCode !== 190" min="1" required>
+                                                            </td>
+                                                            <td>
+                                                                <button type="button" class="btn btn-danger btn-sm remove">
+                                                                    <i class="fa fa-trash"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                @endif
                                             </tbody>
                                         </table>
                                     </div>
@@ -352,8 +391,8 @@
     </script>
     <script>
         $(document).ready(function() {
-            let count = 0;
-            let db_pid_array = []; // Track added product IDs to prevent duplication
+            let count = {{ !empty($prefillItems) ? count($prefillItems) : 0 }};
+            let db_pid_array = @json(!empty($prefillItems) ? array_values(array_unique(array_column($prefillItems, 'product_id'))) : []); // Track added product IDs to prevent duplication
 
             // Toggle checked style on the setting chips
             $(document).on('change', '.setting-chip input[type="checkbox"]', function() {
@@ -421,7 +460,7 @@
                                         <td>${count}</td>
                                         <td>
                                             ${data.product.name}
-                                            <input type="hidden" name="products[]" value="${data.product.id}" checked>
+                                            <input type="hidden" name="products[]" class="product" value="${data.product.id}">
                                         </td>
                                         <td>
                                             ${data.product.barcode}
@@ -433,7 +472,7 @@
                                         </td>
                                         @endif
                                         <td class="" >
-                                            <input type="number" value="" class="form-control col qty" name="qty[]"  onkeydown="return event.keyCode !== 190" min="1">
+                                            <input type="number" value="1" class="form-control col qty" name="qty[]"  onkeydown="return event.keyCode !== 190" min="1" required>
                                         </td>
                                         <td>
                                             <button type="button" class="btn btn-danger btn-sm remove">
@@ -450,7 +489,7 @@
                                     <td>${count}</td>
                                     <td>
                                         ${data.product.name} 
-                                        <input type="hidden" name="products[]" value="${data.product.id}" checked>
+                                        <input type="hidden" name="products[]" class="product" value="${data.product.id}">
                                     </td>
                                     <td>
                                         ${data.product.barcode}
@@ -462,7 +501,7 @@
                                     </td>
                                     @endif
                                     <td class="" >
-                                            <input type="number" value="" class="form-control col qty" name="qty[]"  onkeydown="return event.keyCode !== 190" min="1">
+                                            <input type="number" value="1" class="form-control col qty" name="qty[]"  onkeydown="return event.keyCode !== 190" min="1" required>
                                         </td>
                                     <td>
                                         <button type="button" class="btn btn-danger btn-sm remove">
@@ -498,7 +537,7 @@
 
                 // Remove product ID from array if no other rows exist for it
                 if ($(`.product[value="${productId}"]`).length === 0) {
-                    db_pid_array = db_pid_array.filter((id) => id !== productId);
+                    db_pid_array = db_pid_array.filter((id) => String(id) !== String(productId));
                 }
 
                 toggleSubmitAndResetButtons(); // Hide buttons if table is empty

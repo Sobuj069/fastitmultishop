@@ -7,6 +7,10 @@
         <i class="mr-2 feather icon-arrow-left"></i>
         {{ __('Back to List') }}
     </a>
+    <a href="{{ route('purchase.print-label', $purchase->id) }}" class="btn btn-primary ml-2">
+        <i class="mr-2 fa fa-barcode"></i>
+        {{ __('Print Label') }}
+    </a>
     <a href="{{ route('purchase.print', $purchase->id) }}" class="btn btn-success ml-2">
         <i class="mr-2 feather icon-printer"></i>
         {{ __('Print Purchase') }}

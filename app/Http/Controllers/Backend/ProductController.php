@@ -706,6 +706,11 @@ class ProductController extends Controller
         $variationIds = $request->variation; // variation id array
         $qtys = $request->qty;              // qty array
 
+        if (empty($productIds) || !is_array($productIds)) {
+            session()->flash('error', __('Please add at least one product to print labels!'));
+            return back();
+        }
+
         $settings = [
             'b_company' => $request->has('b_company'),
             'b_category' => $request->has('b_category'),
@@ -716,17 +721,20 @@ class ProductController extends Controller
         ];
 
         $printItems = [];
+        $company = get_setting('com_name');
+        $currency = get_setting('com_currency');
 
         foreach ($productIds as $index => $productId) {
             $product = Product::find($productId);
+            if (!$product) {
+                continue;
+            }
             $variationId = $variationIds[$index] ?? null;
-            $qty = (int)($qtys[$index] ?? 1);
-            $company = get_setting('com_name');
-            $currency = get_setting('com_currency');
+            $qty = max(1, (int)($qtys[$index] ?? 1));
             // Variation info load
             $variation = null;
             if ($variationId) {
-                $variation = \App\Models\ProductVariation::find($variationId);
+                $variation = \App\Models\ProductVariation::with(['size', 'color'])->find($variationId);
             }
 
             $printItems[] = [

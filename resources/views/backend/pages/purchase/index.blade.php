@@ -250,10 +250,13 @@
                                                 <span class="badge badge-warning">{{ __('Due') }}</span>
                                             @endif
                                         </td>
-                                        <td class="table_data_style_right">
+                                        <td class="table_data_style_right text-nowrap">
                                             <button type="button" class="btn btn-info btn-sm mr-1" data-toggle="modal" data-target="#detailsModal-{{ $data->id }}" title="{{ __('Quick View') }}">
                                                 <i class="feather icon-eye"></i>
                                             </button>
+                                            <a href="{{ route('purchase.print-label', $data->id) }}" class="btn btn-primary btn-sm mr-1" title="{{ __('Print Label') }}">
+                                                <i class="fa fa-barcode"></i>
+                                            </a>
                                             <div class="dropdown d-inline-block">
                                                 <button class="btn add_list_btn btn-sm dropdown-toggle" type="button"
                                                     id="dropdownMenuButton-{{ $data->id }}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -290,6 +293,11 @@
                                                     <a class="dropdown-item text-success"
                                                         href="{{ route('purchase.print', $data->id) }}">
                                                         <i class="feather icon-printer"></i> {{ __('Print') }}
+                                                    </a>
+                                                    {{-- print label --}}
+                                                    <a class="dropdown-item text-primary"
+                                                        href="{{ route('purchase.print-label', $data->id) }}">
+                                                        <i class="fa fa-barcode"></i> {{ __('Print Label') }}
                                                     </a>
                                                     @if ($data->rtn_total_amount > 0)
                                                         <a class="dropdown-item text-success"
@@ -498,6 +506,9 @@
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ __('Close') }}</button>
+                                            <a href="{{ route('purchase.print-label', $data->id) }}" class="btn btn-primary">
+                                                <i class="fa fa-barcode mr-1"></i> {{ __('Print Label') }}
+                                            </a>
                                             <a href="{{ route('purchase.print', $data->id) }}" class="btn btn-success">
                                                 <i class="feather icon-printer"></i> {{ __('Print') }}
                                             </a>

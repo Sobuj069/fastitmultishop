@@ -913,6 +913,63 @@ class PurchaseController extends Controller
 
         return view('backend.pages.purchase.return_print', compact('purchase'));
     }
+
+    public function printLabel($id)
+    {
+        if (!check_permission('purchase.index') && !check_permission('multiple.barcode')) {
+            session()->flash('error', __('You do not have permission to access this page'));
+            return redirect()->back();
+        }
+
+        $purchase = Purchase::with([
+            'purchaseItems.product.unit.related_unit',
+            'purchaseItems.product_variation.size',
+            'purchaseItems.product_variation.color',
+        ])->findOrFail($id);
+
+        $items = $purchase->purchaseItems->where('is_return', 0);
+        if ($items->isEmpty()) {
+            $items = $purchase->purchaseItems;
+        }
+
+        $prefillItems = [];
+        foreach ($items as $item) {
+            if (!$item->product) {
+                continue;
+            }
+            $qty = (int) ($item->actual_main ?? $item->main_qty ?? 0);
+            if ($qty <= 0 && ($item->actual_sub ?? 0) > 0) {
+                $qty = (int) $item->actual_sub;
+            }
+            if ($qty <= 0) {
+                $qty = (int) ($item->main_qty ?? 1);
+            }
+            if ($qty <= 0) {
+                $qty = 1;
+            }
+
+            $variationLabel = 'No Variation';
+            if ($item->product_variation) {
+                $sizeName = $item->product_variation->size?->size ?? '';
+                $colorName = $item->product_variation->color?->color ?? '';
+                $variationLabel = trim($sizeName . '-' . $colorName, '-');
+                if ($variationLabel === '') {
+                    $variationLabel = 'Variation #' . $item->product_variation->id;
+                }
+            }
+
+            $prefillItems[] = [
+                'product_id' => $item->product->id,
+                'product_name' => $item->product->name,
+                'barcode' => $item->product->barcode,
+                'variation_id' => $item->product_variation_id ?? '',
+                'variation_label' => $variationLabel,
+                'qty' => $qty,
+            ];
+        }
+
+        return view('backend.pages.product.multiple-barcode', compact('purchase', 'prefillItems'));
+    }
     
     function createPurchaseLog(Request $request, $id, $type)
     {
