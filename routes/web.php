@@ -169,6 +169,7 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified',
         Route::get('/print/return/purchase/{id}', 'printReturnPurchase')->name('purchase.return.print');
         Route::get('/imei-print/purchase/{id}', 'imeiPrintPurchase')->name('purchase.imei-print');
         Route::get('/print-label/purchase/{id}', 'printLabel')->name('purchase.print-label')->withoutMiddleware('permission');
+        Route::get('/print-label/purchases', 'printMultipleLabels')->name('purchase.print-label.multiple')->withoutMiddleware('permission');
 
         Route::get('/purchase/search', 'search')->name('purchase.search');
     });

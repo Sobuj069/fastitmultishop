@@ -1,8 +1,11 @@
 @extends('backend.layouts.master')
-@section('section-title', isset($purchase) ? __('Purchase') : __('Product'))
+@php
+    $isFromPurchase = isset($purchase) || (isset($selectedPurchases) && $selectedPurchases->count() > 0);
+@endphp
+@section('section-title', $isFromPurchase ? __('Purchase') : __('Product'))
 @section('page-title', isset($purchase) ? __('Print Label') . ' - ' . $purchase->purchase_no : __('Print Label'))
 @section('action-button')
-    @if (isset($purchase))
+    @if ($isFromPurchase)
         <a href="{{ route('purchase.index') }}" class="btn add_list_btn">
             <i class="mr-2 feather icon-arrow-left"></i>
             {{ __('Purchase List') }}
@@ -245,11 +248,15 @@
                     <div class="barcode-print-header">
                         <h2 class="text-slate-800 dark:text-slate-100">
                             <span class="icon-wrap"><i class="fa fa-barcode"></i></span>
-                            {{ isset($purchase) ? __('Print Label') : __('Multiple Barcode Print') }}
+                            {{ $isFromPurchase ? __('Print Label') : __('Multiple Barcode Print') }}
                         </h2>
                         @if (isset($purchase))
                             <span class="badge badge-primary px-3 py-2" style="font-size: 13px; border-radius: 8px;">
                                 {{ __('Purchase No') }}: {{ $purchase->purchase_no }}
+                            </span>
+                        @elseif (isset($selectedPurchases) && $selectedPurchases->count() > 0)
+                            <span class="badge badge-primary px-3 py-2" style="font-size: 13px; border-radius: 8px;">
+                                {{ __('Purchases') }} ({{ $selectedPurchases->count() }}): {{ $selectedPurchases->pluck('purchase_no')->implode(', ') }}
                             </span>
                         @endif
                     </div>

@@ -155,6 +155,9 @@
                                 <div class="flex flex-wrap gap-2">
                                     <button type="submit" class="btn add_list_btn">{{ __('Filter') }}</button>
                                     <a href="{{ route('purchase.index') }}" class="btn add_list_btn_reset">{{ __('Reset') }}</a>
+                                    <button type="button" id="bulkPrintLabelBtn" class="btn btn-primary" style="border-radius: 8px;">
+                                        <i class="fa fa-barcode mr-1"></i> {{ __('Print Label') }} <span id="selectedPurchaseCountBadge" class="badge badge-light ml-1" style="display: none;">0</span>
+                                    </button>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <a href="" class="btn add_list_btn" onclick="window.print()">{{ __('Print') }}</a>
@@ -166,7 +169,10 @@
                         <table id="datatable-buttons" class="table table-striped table-bordered">
                             <thead class="header_bg">
                                 <tr class="text-center">
-                                    <th class="header_style_left"> {{ __('#SL') }} </th>
+                                    <th class="header_style_left h-hide" style="width: 38px;">
+                                        <input type="checkbox" id="selectAllPurchases" title="{{ __('Select All') }}" style="width: 16px; height: 16px; cursor: pointer; vertical-align: middle;">
+                                    </th>
+                                    <th> {{ __('#SL') }} </th>
                                     <th> {{ __('Date') }} </th>
                                     <th> {{ __('Purchase No') }} </th>
                                     <th> {{ __('Supplier') }} </th>
@@ -234,7 +240,10 @@
 
                                     @endphp
                                     <tr class="text-center">
-                                        <td class="table_data_style_left">{{ $key + 1 }}</td>
+                                        <td class="table_data_style_left h-hide">
+                                            <input type="checkbox" class="purchase-select-checkbox" value="{{ $data->id }}" style="width: 16px; height: 16px; cursor: pointer; vertical-align: middle;">
+                                        </td>
+                                        <td>{{ $key + 1 }}</td>
                                         <td>{{ $data->date }}</td>
                                         <td>{{ $data->purchase_no }}</td>
                                         <td>{{ $data->supplier?->name }}</td>
@@ -321,14 +330,15 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="9" class="text-center text-danger no_data_style">{{ __('No Purchase Found') }}
+                                        <td colspan="10" class="text-center text-danger no_data_style">{{ __('No Purchase Found') }}
                                         </td>
                                     </tr>
                                 @endforelse
                             </tbody>
                             <tfoot>
                                 <tr class="text-right header_bg">
-                                    <td colspan="4" class="header_style_left text-white "><strong>{{ __('Total') }}: </strong></td>
+                                    <td class="header_style_left h-hide"></td>
+                                    <td colspan="4" class="text-white "><strong>{{ __('Total') }}: </strong></td>
                                     <td> <strong class="text-white ">{{ number_format($total_amt, 2) }} </strong></td>
                                     <td> <strong class="text-white ">{{ number_format($total_paid, 2) }} </strong></td>
                                     <td> <strong class="text-white ">{{ number_format($total_due, 2) }} </strong></td>
@@ -525,3 +535,54 @@
         </div>
     </div>
 @endsection
+
+@push('js')
+    <script>
+        $(document).ready(function() {
+            function updateSelectedPurchasesUI() {
+                var total = $('.purchase-select-checkbox').length;
+                var checked = $('.purchase-select-checkbox:checked').length;
+
+                $('#selectAllPurchases').prop('checked', total > 0 && checked === total);
+
+                if (checked > 0) {
+                    $('#selectedPurchaseCountBadge').text(checked).show();
+                } else {
+                    $('#selectedPurchaseCountBadge').text('0').hide();
+                }
+            }
+
+            $(document).on('change', '#selectAllPurchases', function() {
+                $('.purchase-select-checkbox').prop('checked', $(this).is(':checked'));
+                updateSelectedPurchasesUI();
+            });
+
+            $(document).on('change', '.purchase-select-checkbox', function() {
+                updateSelectedPurchasesUI();
+            });
+
+            $('#bulkPrintLabelBtn').on('click', function() {
+                var selectedIds = [];
+                $('.purchase-select-checkbox:checked').each(function() {
+                    selectedIds.push($(this).val());
+                });
+
+                if (selectedIds.length === 0) {
+                    if (typeof iziToast !== 'undefined') {
+                        iziToast.warning({
+                            title: "{{ __('Warning') }}",
+                            message: "{{ __('Please select at least one purchase!') }}",
+                            position: "topRight"
+                        });
+                    } else {
+                        alert("{{ __('Please select at least one purchase!') }}");
+                    }
+                    return;
+                }
+
+                var url = "{{ route('purchase.print-label.multiple') }}?ids=" + encodeURIComponent(selectedIds.join(','));
+                window.location.href = url;
+            });
+        });
+    </script>
+@endpush
