@@ -28,7 +28,7 @@ class OthersController extends Controller
      */
     private function sanitizeProductForSalesman($product)
     {
-        if (function_exists('is_salesman') && is_salesman() && $product) {
+        if (function_exists('can_view_purchase_price') && !can_view_purchase_price() && $product) {
             if ($product instanceof \Illuminate\Database\Eloquent\Model) {
                 $product->purchase_price = 0;
                 $product->makeHidden(['purchase_price']);
@@ -51,7 +51,7 @@ class OthersController extends Controller
 
     private function sanitizeProductsCollectionForSalesman($products)
     {
-        if (function_exists('is_salesman') && is_salesman() && $products) {
+        if (function_exists('can_view_purchase_price') && !can_view_purchase_price() && $products) {
             foreach ($products as $p) {
                 $this->sanitizeProductForSalesman($p);
             }
@@ -557,7 +557,7 @@ class OthersController extends Controller
             $dataa = [];
 
             foreach ($variations as $variation) {
-                $varPurchasePrice = (function_exists('is_salesman') && is_salesman()) ? 0 : (function_exists('product_purchase_unit_cost')
+                $varPurchasePrice = (function_exists('can_view_purchase_price') && !can_view_purchase_price()) ? 0 : (function_exists('product_purchase_unit_cost')
                     ? round(product_purchase_unit_cost($data['product'], $activeBranchId, $variation->id), 2)
                     : (float) $data['product']->purchase_price);
 

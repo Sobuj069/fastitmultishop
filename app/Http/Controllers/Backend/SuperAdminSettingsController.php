@@ -24,6 +24,9 @@ class SuperAdminSettingsController extends Controller
     {
         $hiddenModules = json_decode(get_setting('hidden_sidebar_modules'), true) ?: [];
         $envSettings = $this->getEnvSettings();
+        if (!isset($envSettings['SALESMAN_VIEW_PURCHASE_RATE'])) {
+            $envSettings['SALESMAN_VIEW_PURCHASE_RATE'] = get_setting('salesman_view_purchase_rate') ?: 'no';
+        }
         
         return view('backend.pages.superadmin.settings', compact('hiddenModules', 'envSettings'));
     }
@@ -35,7 +38,7 @@ class SuperAdminSettingsController extends Controller
             'APP_REF_INV', 'APP_SERVICE', 'HIDE_ADMIN_BRANCH', 'APP_INSTALLMENT', 
             'APP_AUTOMOBILE', 'APP_AUTO_PRINT', 'APP_MOBILE_SCANNER', 'APP_LOYALTY', 
             'APP_COURIER_FRAUD_CHECK', 'APP_ZATCA', 'APP_QR_CODE', 'APP_CUSTOMER_PHONE_ONLY', 
-            'HIDE_CUSTOMER_DATES', 'SHOW_COST_RATE_IN_POS', 'APP_POS_AUTO_FULL_VIEW', 
+            'HIDE_CUSTOMER_DATES', 'SHOW_COST_RATE_IN_POS', 'SALESMAN_VIEW_PURCHASE_RATE', 'APP_POS_AUTO_FULL_VIEW', 
             'APP_LICENSE_CHECK', 'APP_DISCOUNT_GROUP', 'APP_CUSTOMER_DATE_DISCOUNT', 
             'APP_SUB_CATEGORY', 'APP_INVOICE_NOTE', 'APP_BRANCH_SWITCH', 'APP_RACK', 'APP_UNIT'
         ];
@@ -83,6 +86,18 @@ class SuperAdminSettingsController extends Controller
                 $vatSetting->value = $envUpdates['APP_VAT'];
                 $vatSetting->save();
             }
+        }
+
+        // Sync Salesman Purchase Rate Permission in BusinessSetting
+        if (isset($envUpdates['SALESMAN_VIEW_PURCHASE_RATE'])) {
+            $salesmanPurSetting = BusinessSetting::where('type', 'salesman_view_purchase_rate')->first();
+            if (!$salesmanPurSetting) {
+                $salesmanPurSetting = new BusinessSetting();
+                $salesmanPurSetting->type = 'salesman_view_purchase_rate';
+            }
+            $salesmanPurSetting->value = $envUpdates['SALESMAN_VIEW_PURCHASE_RATE'];
+            $salesmanPurSetting->save();
+            Cache::forget('business_settings');
         }
 
         try {

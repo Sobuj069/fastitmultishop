@@ -60,7 +60,7 @@
                         </div>
 
                         {{-- Price --}}
-                        @if(!is_salesman())
+                        @if(can_view_purchase_price())
                         <div class="mt-2 col-md-6">
                             <label for="purchase_price" class="form-label fw-bold">Purchase Price *</label>
                             <input type="number" class="form-control" name="purchase_price" value="{{ $data->purchase_price }}">

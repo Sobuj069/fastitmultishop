@@ -179,7 +179,7 @@
                             @endif
 
                             {{-- Price --}}
-                            @if (!is_salesman())
+                            @if (can_view_purchase_price())
                             <div class="mt-2 col-md-6">
                                 <label for="purchase_price" class="form-label fw-bold">{{ __('Purchase Price *') }}</label>
                                 <input type="number" step="any" class="form-control" name="purchase_price" id="purchase_price" placeholder="0.00">

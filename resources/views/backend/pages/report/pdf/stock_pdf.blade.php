@@ -22,7 +22,7 @@
                         <th>Purchase Return</th>
                         <th>Damage</th>
                         <th>Available Stock</th>
-                        @if(!is_salesman())
+                        @if(can_view_purchase_price())
                         <th>Available Price</th>
                         @endif
                     </tr>
@@ -49,7 +49,7 @@
                             <td>{{ $return_pur_qty }}</td>
                             <td>{{ $damaged_qty }}</td>
                             <td>{{ $stock_qty }}</td>
-                            @if(!is_salesman())
+                            @if(can_view_purchase_price())
                             <td>{{ $stock }} {{ empty(get_setting('com_currency')) ? : get_setting('com_currency') }}</td>
                             @endif
                         </tr>

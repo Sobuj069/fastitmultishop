@@ -355,7 +355,8 @@ public static function getRealSum($query, $column)
         }
 
         $authUser = auth()->user();
-        $isSalesman = $authUser->role && in_array(strtolower(trim($authUser->role->slug)), ['salesman', 'sales-person', 'sales_man', 'staff']);
+        $isSalesman = is_salesman($authUser);
+        $canViewCost = can_view_purchase_price($authUser);
 
         $userBranchId = $authUser->branch_id;
         $filterBranchId = session('branch_filter_id', null);
@@ -428,7 +429,7 @@ public static function getRealSum($query, $column)
                 'total_sale' => $totalSale,
             ];
 
-            if (!$isSalesman) {
+            if ($canViewCost) {
                 $summaryItem['total_cost'] = $totalCost;
                 $summaryItem['total_profit'] = $totalProfit;
             }
@@ -462,10 +463,10 @@ public static function getRealSum($query, $column)
             'grand_net_sale' => $grandTotalNetSale,
             'grand_discount' => $grandTotalDiscount,
             'grand_product_discount' => $grandTotalProductDiscount,
-            'is_salesman' => $isSalesman,
+            'is_salesman' => !$canViewCost,
         ];
 
-        if (!$isSalesman) {
+        if ($canViewCost) {
             $responseData['grand_cost'] = $grandTotalCostAmount;
             $responseData['grand_profit'] = $grandTotalProfit;
         }
@@ -515,7 +516,8 @@ public static function getRealSum($query, $column)
         }
 
         $authUser = auth()->user();
-        $isSalesman = $authUser->role && in_array(strtolower(trim($authUser->role->slug)), ['salesman', 'sales-person', 'sales_man', 'staff']);
+        $isSalesman = is_salesman($authUser);
+        $canViewCost = can_view_purchase_price($authUser);
 
         $userBranchId = $authUser->branch_id;
         $filterBranchId = session('branch_filter_id', null);
@@ -606,11 +608,13 @@ public static function getRealSum($query, $column)
         $grandTotalNetSale = max(0, $grandTotalSaleAmount - $grandTotalReturnAmount - $grandTotalDiscount);
         $branch = $branchId ? \App\Models\Branch::find($branchId) : null;
 
+        $canViewCost = can_view_purchase_price($authUser);
+
         return view('backend.pages.dashboard.summary_print', compact(
             'summary', 'sdate', 'edate', 
             'grandTotalQty', 'grandTotalReturnQty', 'grandTotalReturnAmount',
             'grandTotalSaleAmount', 'grandTotalNetSale', 'grandTotalProductDiscount', 'grandTotalCostAmount', 'grandTotalProfit', 
-            'grandTotalDiscount', 'branch', 'isSalesman', 'authUser'
+            'grandTotalDiscount', 'branch', 'isSalesman', 'canViewCost', 'authUser'
         ));
     }
 
@@ -656,7 +660,8 @@ public static function getRealSum($query, $column)
         }
 
         $authUser = auth()->user();
-        $isSalesman = $authUser->role && in_array(strtolower(trim($authUser->role->slug)), ['salesman', 'sales-person', 'sales_man', 'staff']);
+        $isSalesman = is_salesman($authUser);
+        $canViewCost = can_view_purchase_price($authUser);
 
         $userBranchId = $authUser->branch_id;
         $filterBranchId = session('branch_filter_id', null);
@@ -747,11 +752,13 @@ public static function getRealSum($query, $column)
         $grandTotalNetSale = max(0, $grandTotalSaleAmount - $grandTotalReturnAmount - $grandTotalDiscount);
         $branch = $branchId ? \App\Models\Branch::find($branchId) : null;
 
+        $canViewCost = can_view_purchase_price($authUser);
+
         $pdf = Pdf::loadView('backend.pages.dashboard.summary_pdf', compact(
             'summary', 'sdate', 'edate', 
             'grandTotalQty', 'grandTotalReturnQty', 'grandTotalReturnAmount',
             'grandTotalSaleAmount', 'grandTotalNetSale', 'grandTotalProductDiscount', 'grandTotalCostAmount', 'grandTotalProfit', 
-            'grandTotalDiscount', 'branch', 'isSalesman', 'authUser'
+            'grandTotalDiscount', 'branch', 'isSalesman', 'canViewCost', 'authUser'
         ))->setPaper('a4', 'portrait');
 
         $fileName = 'sales_summary_' . $sdate . '_to_' . $edate . '.pdf';

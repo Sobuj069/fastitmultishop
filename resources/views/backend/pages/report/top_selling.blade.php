@@ -1,4 +1,4 @@
-﻿@extends('backend.layouts.master')
+@extends('backend.layouts.master')
 @section('section-title', __('Report'))
 @section('page-title', __('Top Selling Product'))
 @section('action-button')
@@ -207,7 +207,7 @@
                         <select class="form-control" name="sort_by" style="height: 38px !important;">
                             <option value="qty" {{ $sortBy == 'qty' ? 'selected' : '' }}>{{ __('Highest Sold Qty') }}</option>
                             <option value="amount" {{ $sortBy == 'amount' ? 'selected' : '' }}>{{ __('Highest Sales Amount') }}</option>
-                            @if(!is_salesman())
+                            @if(can_view_purchase_price())
                             <option value="profit" {{ $sortBy == 'profit' ? 'selected' : '' }}>{{ __('Highest Gross Profit') }}</option>
                             @endif
                         </select>
@@ -317,7 +317,7 @@
                                 <th>{{ __('Return Qty') }}</th>
                                 <th>{{ __('Net Sold Qty') }}</th>
                                 <th>{{ __('Sales Amount') }}</th>
-                                @if(!is_salesman())
+                                @if(can_view_purchase_price())
                                 <th>{{ __('Purchase Cost') }}</th>
                                 <th>{{ __('Gross Profit') }}</th>
                                 <th class="header_style_right">{{ __('Margin') }}</th>
@@ -391,7 +391,7 @@
                                         {{ $currency }} {{ number_format($item->net_amount, 2) }}
                                     </td>
 
-                                    @if(!is_salesman())
+                                    @if(can_view_purchase_price())
                                     {{-- Purchase Cost --}}
                                     <td class="text-muted">
                                         {{ $currency }} {{ number_format($item->pur_cost, 2) }}
@@ -427,7 +427,7 @@
                                     <td class="text-danger">{{ number_format($paginatedList->sum('return_qty'), 0) }}</td>
                                     <td class="text-primary font-weight-bold">{{ number_format($paginatedList->sum('net_qty'), 0) }}</td>
                                     <td class="text-success font-weight-bold">{{ $currency }} {{ number_format($paginatedList->sum('net_amount'), 2) }}</td>
-                                    @if(!is_salesman())
+                                    @if(can_view_purchase_price())
                                     <td class="text-muted">{{ $currency }} {{ number_format($paginatedList->sum('pur_cost'), 2) }}</td>
                                     <td class="text-success font-weight-bold">{{ $currency }} {{ number_format($paginatedList->sum('profit'), 2) }}</td>
                                     <td>{{ number_format($avgMargin, 1) }}%</td>

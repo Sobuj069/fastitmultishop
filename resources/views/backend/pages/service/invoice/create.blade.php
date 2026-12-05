@@ -71,7 +71,7 @@
                                     <select id="product_search" class="select2">
                                         <option value="">{{ __('Search Service/Product...') }}</option>
                                         @foreach ($products as $product)
-                                            <option value="{{ $product->id }}" data-price="{{ $product->selling_price }}" data-cost="{{ is_salesman() ? 0 : ($product->purchase_price ?? 0) }}">{{ $product->name }} ({{ $product->selling_price }})</option>
+                                            <option value="{{ $product->id }}" data-price="{{ $product->selling_price }}" data-cost="{{ !can_view_purchase_price() ? 0 : ($product->purchase_price ?? 0) }}">{{ $product->name }} ({{ $product->selling_price }})</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -84,7 +84,7 @@
                                     <tr>
                                         <th>{{ __('Service/Product') }}</th>
                                         <th width="150">{{ __('Quantity') }}</th>
-                                        @if(!is_salesman())
+                                        @if(can_view_purchase_price())
                                         <th width="180">{{ __('Cost Price') }}</th>
                                         @endif
                                         <th width="180">{{ __('Price') }}</th>
@@ -97,27 +97,27 @@
                                 </tbody>
                                 <tfoot>
                                     <tr>
-                                        <th colspan="{{ is_salesman() ? 3 : 4 }}" class="text-right">{{ __('Total Amount') }}</th>
+                                        <th colspan="{{ !can_view_purchase_price() ? 3 : 4 }}" class="text-right">{{ __('Total Amount') }}</th>
                                         <th><input type="number" step="0.01" name="total_amount" id="total_amount" class="form-control" readonly value="0"></th>
                                         <th></th>
                                     </tr>
                                     <tr>
-                                        <th colspan="{{ is_salesman() ? 3 : 4 }}" class="text-right">{{ __('Discount') }}</th>
+                                        <th colspan="{{ !can_view_purchase_price() ? 3 : 4 }}" class="text-right">{{ __('Discount') }}</th>
                                         <th><input type="number" step="0.01" name="discount" id="discount" class="form-control" value="0"></th>
                                         <th></th>
                                     </tr>
                                     <tr>
-                                        <th colspan="{{ is_salesman() ? 3 : 4 }}" class="text-right">{{ __('Net Amount') }}</th>
+                                        <th colspan="{{ !can_view_purchase_price() ? 3 : 4 }}" class="text-right">{{ __('Net Amount') }}</th>
                                         <th><input type="number" step="0.01" name="net_amount" id="net_amount" class="form-control" readonly value="0"></th>
                                         <th></th>
                                     </tr>
                                     <tr>
-                                        <th colspan="{{ is_salesman() ? 3 : 4 }}" class="text-right">{{ __('Paid Amount') }}</th>
+                                        <th colspan="{{ !can_view_purchase_price() ? 3 : 4 }}" class="text-right">{{ __('Paid Amount') }}</th>
                                         <th><input type="number" step="0.01" name="paid_amount" id="paid_amount" class="form-control" value="0"></th>
                                         <th></th>
                                     </tr>
                                     <tr>
-                                        <th colspan="{{ is_salesman() ? 3 : 4 }}" class="text-right">{{ __('Due Amount') }}</th>
+                                        <th colspan="{{ !can_view_purchase_price() ? 3 : 4 }}" class="text-right">{{ __('Due Amount') }}</th>
                                         <th><input type="number" step="0.01" name="due_amount" id="due_amount" class="form-control" readonly value="0"></th>
                                         <th></th>
                                     </tr>
@@ -155,7 +155,7 @@
                     <td>
                         <input type="number" name="quantity[]" class="form-control quantity" value="1" min="1" step="0.01">
                     </td>
-                    @if(!is_salesman())
+                    @if(can_view_purchase_price())
                     <td>
                         <input type="number" name="cost_price[]" class="form-control cost_price" value="${cost || 0}" step="0.01">
                     </td>

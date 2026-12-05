@@ -1326,7 +1326,7 @@
                 @if (check_permission('report.account-ledger'))
                     <a href="{{ route('report.account-ledger') }}" class="{{ Route::is('report.account-ledger') ? 'active-sub' : '' }}"><i class="feather icon-list"></i> {{ __('Account Ledger') }}</a>
                 @endif
-                @if (check_permission('report.profit-loss') && !is_salesman())
+                @if (check_permission('report.profit-loss') && can_view_purchase_price())
                     <a href="{{ route('report.profit-loss') }}" class="{{ Route::is('report.profit-loss') ? 'active-sub' : '' }}"><i class="feather icon-dollar-sign"></i> {{ __('Profit & Loss') }}</a>
                 @endif
                 @if (check_permission('report.low.stock'))

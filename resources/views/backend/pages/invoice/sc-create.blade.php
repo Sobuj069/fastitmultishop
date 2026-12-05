@@ -6529,7 +6529,7 @@
                     <tr id="tbody_tr" class="item-row" data-is-service="${data.product.is_service || 0}" data-product-id="${data.product.id}">
                         <td class="table_data_style_left text-left" style="width: 28%; min-width: 120px;">
                             <span class="font-weight-bold">${data.product.name}</span>
-                            @if(!is_salesman())
+                            @if(can_view_purchase_price())
                             ${data.product.is_service == 1 ? `<div class="text-info small mt-1 fw-bold">Cost: ${data.product.purchase_price || '0.00'} | Sale: ${data.product.selling_price || '0.00'}</div>` : ''}
                             @else
                             ${data.product.is_service == 1 ? `<div class="text-info small mt-1 fw-bold">Sale: ${data.product.selling_price || '0.00'}</div>` : ''}
@@ -6552,7 +6552,7 @@
                             <input type="text" style="width: 100%;" 
                                 class="form-control rate" 
                                 name="rate[]" value="${data.product.selling_price || 0}" placeholder="Rate" />
-                            @if (env('SHOW_COST_RATE_IN_POS') == 'yes' && !is_salesman())
+                            @if (env('SHOW_COST_RATE_IN_POS') == 'yes' && can_view_purchase_price())
                                 <div class="text-danger small mt-1 font-weight-bold text-center cost-rate-label" style="font-size: 11px;">
                                     Cost: ${parseFloat(data.product.purchase_price || 0).toFixed(2)}
                                 </div>

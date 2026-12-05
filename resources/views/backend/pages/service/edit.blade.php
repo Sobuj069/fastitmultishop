@@ -47,6 +47,7 @@
                                 <div class="errors">
                                     {{ $errors->has('selling_price') ? $errors->first('selling_price') : '' }}</div>
                             </div>
+                            @if(can_view_purchase_price())
                             <div class="mt-2 col-md-6">
                                 <label for="purchase_price" class="form-label fw-bold">Cost Price *</label>
                                 <input type="number" step="any" class="form-control" name="purchase_price"
@@ -54,6 +55,9 @@
                                 <div class="errors">
                                     {{ $errors->has('purchase_price') ? $errors->first('purchase_price') : '' }}</div>
                             </div>
+                            @else
+                            <input type="hidden" name="purchase_price" value="{{ $data->purchase_price }}">
+                            @endif
                             {{-- status --}}
                             <div class="col-md-6 mt-2" style="margin-right: -6px">
                                 <label for="status" class="form-label fw-bold">Status *</label>

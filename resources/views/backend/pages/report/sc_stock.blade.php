@@ -268,7 +268,7 @@
                             </div>
 
                             <!-- Purchase Value -->
-                            @if(!is_salesman())
+                            @if(can_view_purchase_price())
                             <div class="kpi-item text-center" style="min-width: 130px;">
                                 <div class="kpi-label text-muted" style="font-size: 12px; font-weight: 600; text-transform: none;">{{ __('Purchase Value:') }}</div>
                                 <div class="kpi-value" style="color: #16a34a;">

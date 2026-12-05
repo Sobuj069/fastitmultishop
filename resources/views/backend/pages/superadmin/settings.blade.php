@@ -271,6 +271,18 @@
                         </label>
                     </div>
 
+                    {{-- SALESMAN_VIEW_PURCHASE_RATE --}}
+                    <div class="flex items-center justify-between p-3 bg-slate-800/10 rounded-xl border border-slate-700/10 mt-3">
+                        <div>
+                            <span class="font-semibold text-sm d-block">{{ __('Allow Salesman to View Purchase Rate (SALESMAN_VIEW_PURCHASE_RATE)') }}</span>
+                            <small class="text-slate-500">{{ __('Grant permission for users with the Salesman role to view product purchase rates, cost prices, and profit across POS, products, invoices, dashboard, and reports.') }}</small>
+                        </div>
+                        <label class="custom-toggle">
+                            <input type="checkbox" name="SALESMAN_VIEW_PURCHASE_RATE" value="yes" {{ ($envSettings['SALESMAN_VIEW_PURCHASE_RATE'] ?? env('SALESMAN_VIEW_PURCHASE_RATE', 'no')) == 'yes' ? 'checked' : '' }}>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
                     {{-- APP_POS_AUTO_FULL_VIEW --}}
                     <div class="flex items-center justify-between p-3 bg-slate-800/10 rounded-xl border border-slate-700/10 mt-3">
                         <div>

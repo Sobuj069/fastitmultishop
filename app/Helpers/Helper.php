@@ -3423,17 +3423,37 @@ if (!function_exists('is_salesman')) {
     }
 }
 
+if (!function_exists('salesman_can_view_purchase_rate')) {
+    /**
+     * Check if Super Admin has granted permission for salesmen to view purchase rate / cost / profit.
+     *
+     * @return bool
+     */
+    function salesman_can_view_purchase_rate()
+    {
+        $setting = function_exists('get_setting') ? get_setting('salesman_view_purchase_rate') : null;
+        if ($setting !== null && $setting !== '') {
+            return in_array(strtolower(trim((string) $setting)), ['yes', '1', 'true', 'on']);
+        }
+        $envVal = env('SALESMAN_VIEW_PURCHASE_RATE', $_ENV['SALESMAN_VIEW_PURCHASE_RATE'] ?? ($_SERVER['SALESMAN_VIEW_PURCHASE_RATE'] ?? 'no'));
+        return in_array(strtolower(trim((string) $envVal)), ['yes', '1', 'true', 'on']);
+    }
+}
+
 if (!function_exists('can_view_purchase_price')) {
     /**
-     * Determine whether the user can view purchase / cost rate.
-     * Salesmen can NEVER view purchase rate.
+     * Determine whether the user can view purchase / cost rate and profit.
+     * Non-salesmen can always view; salesmen can view only when permitted by Super Admin.
      *
      * @param \App\Models\User|null $user
      * @return bool
      */
     function can_view_purchase_price($user = null)
     {
-        return !is_salesman($user);
+        if (!is_salesman($user)) {
+            return true;
+        }
+        return salesman_can_view_purchase_rate();
     }
 }
 

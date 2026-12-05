@@ -1198,7 +1198,7 @@ class ReportController extends Controller
 
     public function profitLoss(Request $request)
     {
-        if (is_salesman()) {
+        if (!can_view_purchase_price()) {
             abort(403, __('Unauthorized access.'));
         }
         $startMonth = $request->filled('start_month') ? $request->start_month : Carbon::now()->startOfYear()->format('Y-m');
@@ -1799,7 +1799,7 @@ class ReportController extends Controller
 
     public function topSelling(Request $request)
     {
-        if (is_salesman() && $request->get('sort_by') == 'profit') {
+        if (!can_view_purchase_price() && $request->get('sort_by') == 'profit') {
             $request->merge(['sort_by' => 'qty']);
         }
         $userBranchId = auth()->user()->branch_id;

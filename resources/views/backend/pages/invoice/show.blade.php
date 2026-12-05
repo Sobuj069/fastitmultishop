@@ -229,7 +229,7 @@
                                     <th>{{ __('Rate') }}</th>
                                     <th>{{ __('Discount') }}</th>
                                     <th>{{ __('Subtotal') }}</th>
-                                    @if(!is_salesman())
+                                    @if(can_view_purchase_price())
                                     <th>{{ __('Profit') }}</th>
                                     @endif
                                 </tr>
@@ -297,7 +297,7 @@
                                             @endif
                                         </td>
                                         <td>{{ number_format($comb_subtotal, 2) }}</td>
-                                        @if(!is_salesman())
+                                        @if(can_view_purchase_price())
                                         <td class="text-success font-weight-bold">{{ number_format($item_profit, 2) }}</td>
                                         @endif
                                     </tr>
@@ -493,6 +493,7 @@
                 </div>
             </div>
 
+            @if(can_view_purchase_price())
             <!-- Profit details -->
             <div class="card m-b-30 invoice-card">
                 <div class="card-body">
@@ -510,6 +511,7 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             <!-- QR Code Card -->
             @if(is_zatca_enabled())

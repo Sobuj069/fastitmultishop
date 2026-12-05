@@ -114,7 +114,7 @@
                                     @if (env('APP_SUB_CATEGORY') == 'yes')
                                         <th>{{ __('Sub Category') }}</th>
                                     @endif
-                                    @if (!is_salesman())
+                                    @if (can_view_purchase_price())
                                     <th>{{ __('Cost') }}</th>
                                     @endif
                                     <th>{{ __('Price') }}</th>
@@ -193,7 +193,7 @@
                                         @if (env('APP_SUB_CATEGORY') == 'yes')
                                             <td>{{ $data->subCategory?->name ?? '-' }}</td>
                                         @endif
-                                        @if (!is_salesman())
+                                        @if (can_view_purchase_price())
                                         <td>{{ $data->purchase_price }}</td>
                                         @endif
                                         <td>{{ $data->selling_price }}</td>

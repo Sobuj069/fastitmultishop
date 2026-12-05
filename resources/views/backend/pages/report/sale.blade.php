@@ -193,7 +193,9 @@
                                                                     
                                                                     $itemProfit = $itemNetSale - $itemNetPurchase;
                                                                 @endphp
+                                                                @if(can_view_purchase_price())
                                                                 <br><small class="text-success font-weight-bold">{{ __('Profit:') }} {{ number_format($itemProfit, 2) }}</small>
+                                                                @endif
                                                             </li>
                                                         </ul>
                                                     @endforeach
@@ -267,7 +269,9 @@
                                                 {{ __('Net Sale:') }} <strong class="text-primary">{{ number_format(max(0, $total_amount - ($total_return_amount ?? 0)), 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong>
                                             </td>
                                             <td colspan="3" class="text-right text-white py-2" style="border-top: 1px solid rgba(255,255,255,0.2);">
+                                                @if(can_view_purchase_price())
                                                 {{ __('Overall Profit:') }} <strong class="text-success">{{ number_format($total_profit, 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong>
+                                                @endif
                                             </td>
                                         </tr>
                                     </tfoot>
