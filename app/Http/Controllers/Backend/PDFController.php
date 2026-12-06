@@ -59,7 +59,10 @@ class PDFController extends Controller
             if ($product->is_service == 1) {
                 return 0;
             }
-            return product_fake_stock_val($product, $branchId) * product_purchase_unit_cost($product, $branchId);
+            $factor = ($product->unit && $product->unit->related_unit != null && $product->unit->related_value > 0)
+                ? (float) $product->unit->related_value
+                : 1;
+            return product_fake_stock_val($product, $branchId) * (product_purchase_unit_cost($product, $branchId) / $factor);
         });
 
         $pdf = PDF::loadView('backend.pages.report.pdf.stock_pdf', $data);

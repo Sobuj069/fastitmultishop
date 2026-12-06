@@ -36,7 +36,7 @@
                             $returned_qty = returned_qty($data);
                             $damaged_qty = damaged_qty($data);
                             $return_pur_qty = return_pur_qty($data);
-                            $factor = ($data->unit && $data->unit->related_value) ? $data->unit->related_value : 1;
+                            $factor = ($data->unit && $data->unit->related_unit != null && $data->unit->related_value > 0) ? (float)$data->unit->related_value : 1;
                             $stock = product_fake_stock_val($data) * ($data->purchase_price / $factor);
                         @endphp
                         <tr>

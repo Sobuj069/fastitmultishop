@@ -152,12 +152,13 @@ class ReportController extends Controller
             $adjust_in_total = (float) adjust_in($product);
             $adjust_out_total = (float) adjust_out($product);
 
-            $factor = ($product->unit && $product->unit->related_value) ? (float)$product->unit->related_value : 1;
-            if ($factor <= 0) $factor = 1;
+            $factor = ($product->unit && $product->unit->related_unit != null && $product->unit->related_value > 0)
+                ? (float) $product->unit->related_value
+                : 1;
             $fakeStockQty = product_fake_stock_val($product, $branchIdForStock);
             $stock = $fakeStockQty / $factor;
 
-            $unitCost = product_purchase_unit_cost($product, $branchIdForStock);
+            $unitCost = product_purchase_unit_cost($product, $branchIdForStock) / $factor;
             $sellingPriceUnit = ((float) ($product->selling_price ?: $product->dis_selling_price)) / $factor;
 
             $grand_purchase  += $purchase;

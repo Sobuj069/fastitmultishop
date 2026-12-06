@@ -100,19 +100,20 @@ class DashboardController extends Controller
         $branchIdForStock = ($userBranchId == 1) ? $filterBranchId : $userBranchId;
         if ($branchIdForStock) {
             $productIds = BranchProduct::where('branch_id', $branchIdForStock)->pluck('product_id');
-            $stockProducts = Product::whereIn('id', $productIds)->where('is_service', 0)->with('unit')->get();
+            $stockProducts = Product::whereIn('id', $productIds)->where('is_service', 0)->with('unit.related_unit')->get();
         } else {
-            $stockProducts = Product::where('is_service', 0)->with('unit')->get();
+            $stockProducts = Product::where('is_service', 0)->with('unit.related_unit')->get();
         }
 
         $avail_stock = 0;
         $avail_stock_sale = 0;
         foreach ($stockProducts as $product) {
             $fakeStockQty = product_fake_stock_val($product, $branchIdForStock);
-            $factor = ($product->unit && $product->unit->related_value) ? (float)$product->unit->related_value : 1;
-            if ($factor <= 0) $factor = 1;
+            $factor = ($product->unit && $product->unit->related_unit != null && $product->unit->related_value > 0)
+                ? (float) $product->unit->related_value
+                : 1;
 
-            $unitCost = product_purchase_unit_cost($product, $branchIdForStock);
+            $unitCost = product_purchase_unit_cost($product, $branchIdForStock) / $factor;
             $sellingPriceUnit = ((float) $product->selling_price) / $factor;
 
             $avail_stock += $fakeStockQty * $unitCost;
