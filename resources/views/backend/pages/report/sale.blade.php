@@ -118,49 +118,147 @@
                                         $total_amount = 0;
                                         $service_amount = 0;
                                         $total_qty = 0;
+                                        $fmtQty = function ($val) {
+                                            $v = (float) $val;
+                                            if (abs($v - round($v)) < 0.01) {
+                                                return (string) (int) round($v);
+                                            }
+                                            return rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+                                        };
                                     @endphp
                                     @forelse($invoiceItem as $key => $data)
                                         @php
-                                            $itemsQuery = App\Models\InvoiceItem::where('invoice_id', $data->id);
-                                            if (isset($sdate) && isset($edate)) {
-                                                $itemsQuery->whereBetween('date', [$sdate, $edate]);
-                                            }
-                                            $items = $itemsQuery->get();
+                                            $isEditOnlyRow = empty($has_item_filter) && !empty($data->is_edit_adjustment_only);
+                                        @endphp
+                                        @if ($isEditOnlyRow)
+                                            @php
+                                                $rowSubtotal = (float) ($data->attributed_amount ?? 0);
+                                                $rowDiscount = 0.0;
+                                                $rowTotal = (float) ($data->attributed_amount ?? 0);
+                                                $grossProfit = (float) ($data->attributed_profit ?? 0);
+                                                $sub_total += $rowSubtotal;
+                                                $total_sale += $rowTotal;
+                                                $total_discount += $rowDiscount;
+                                                $total_profit += $grossProfit;
+                                                $total_amount += $rowTotal;
+                                                $editLogsInRange = $data->relationLoaded('editLogs') ? $data->editLogs : collect();
+                                            @endphp
+                                            <tr>
+                                                <td class="table_data_style_left">{{ $key + 1 }}</td>
+                                                <td>
+                                                    {{ date('m-d-Y', strtotime($data->display_date ?? $data->date)) }}
+                                                    <br><small class="text-muted">{{ __('Orig:') }} {{ date('m-d-Y', strtotime($data->date)) }}</small>
+                                                </td>
+                                                <td>
+                                                    {{ $data->invoice_no }}
+                                                    <br><span class="badge badge-info">{{ __('Edit / Exchange') }}</span>
+                                                </td>
+                                                <td>
+                                                    <ul>
+                                                        @if ($editLogsInRange->count() > 0)
+                                                            @foreach ($editLogsInRange as $eLog)
+                                                                <li>
+                                                                    <strong>{{ $eLog->action }}:</strong> {{ $eLog->product_name }}
+                                                                    @if (!empty($eLog->new_value))
+                                                                        <br><small class="text-muted">{{ $eLog->new_value }}</small>
+                                                                    @endif
+                                                                </li>
+                                                            @endforeach
+                                                        @else
+                                                            <li>{{ __('Invoice Edit / Exchange Adjustment') }}</li>
+                                                        @endif
+                                                        @if(can_view_purchase_price())
+                                                            <li><small class="text-success font-weight-bold">{{ __('Profit:') }} {{ number_format($grossProfit, 2) }}</small></li>
+                                                        @endif
+                                                    </ul>
+                                                </td>
+                                                <td>—</td>
+                                                <td>—</td>
+                                                <td>{{ number_format($rowSubtotal, 2) }}</td>
+                                                <td>{{ number_format($rowDiscount, 2) }}
+                                                    {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
+                                                </td>
+                                                <td class="table_data_style_right">
+                                                    {{ number_format($rowTotal, 2) }}
+                                                    {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
+                                                </td>
+                                            </tr>
+                                        @else
+                                        @php
+                                            $items = $data->invoiceItems;
+                                            $groupedItems = $items->groupBy(function ($it) {
+                                                return $it->product_id . '_' . ($it->product_variation_id ?? 0);
+                                            })->map(function ($grp) {
+                                                $first = $grp->first();
+                                                $grossMain = (float) $grp->sum('main_qty');
+                                                $rtnMain = (float) $grp->sum('rtn_main');
+                                                $netMain = max(0, $grossMain - $rtnMain);
+                                                $netMain = abs($netMain - round($netMain)) < 0.01 ? (float) round($netMain) : round($netMain, 2);
+
+                                                $grossSub = (float) $grp->sum('sub_qty');
+                                                $rtnSub = (float) $grp->sum('rtn_sub');
+                                                $netSub = max(0, $grossSub - $rtnSub);
+                                                $netSub = abs($netSub - round($netSub)) < 0.01 ? (float) round($netSub) : round($netSub, 2);
+
+                                                $grossSubtotal = (float) $grp->sum('subtotal');
+                                                $rtnTotal = (float) $grp->sum('rtn_total');
+                                                $netSubtotal = max(0, $grossSubtotal - $rtnTotal);
+
+                                                $grossInvSub = (float) $grp->sum('inv_subtotal');
+                                                $netSale = max(0, $grossInvSub - $rtnTotal);
+
+                                                $purSub = (float) $grp->sum('pur_subtotal');
+                                                $unitCost = $grossMain > 0 ? ($purSub / $grossMain) : 0;
+                                                $netPurchase = max(0, $purSub - ($unitCost * $rtnMain));
+
+                                                return (object) [
+                                                    'product' => $first->product,
+                                                    'rate' => $first->rate,
+                                                    'imei' => $grp->pluck('imei')->filter()->implode(', '),
+                                                    'net_main' => $netMain,
+                                                    'net_sub' => $netSub,
+                                                    'net_subtotal' => $netSubtotal,
+                                                    'net_sale' => $netSale,
+                                                    'net_purchase' => $netPurchase,
+                                                    'profit' => $netSale - $netPurchase,
+                                                ];
+                                            })->values();
+
                                             $saleAmt = 0;
                                             $goodCost = 0;
-                                            foreach ($items as $item) {
-                                                // Sale subtotal থেকে return বাদ
-                                                $netSale = $item->inv_subtotal - $item->rtn_total;
-                                                $saleAmt += $netSale;
-                                                // Purchase subtotal থেকে return বাদ
-                                                $unitCost =
-                                                    $item->main_qty > 0 ? $item->pur_subtotal / $item->main_qty : 0;
-                                                $returnCost = $unitCost * $item->rtn_main;
-                                                $netPurchase = $item->pur_subtotal - $returnCost;
-                                                $goodCost += $netPurchase;
-                                                if (($item->product?->is_service ?? 0) == 1) {
-                                                    $service_amount += $item->subtotal;
+                                            foreach ($groupedItems as $gItem) {
+                                                $saleAmt += $gItem->net_sale;
+                                                $goodCost += $gItem->net_purchase;
+                                                if (($gItem->product?->is_service ?? 0) == 1) {
+                                                    $service_amount += $gItem->net_subtotal;
                                                 }
-                                                $total_qty += $item->main_qty;
+                                                $total_qty += $gItem->net_main;
                                             }
-                                            $rowSubtotal = $items->sum('subtotal');
+                                            $rowSubtotal = (float) $groupedItems->sum('net_subtotal');
                                             $sub_total += $rowSubtotal;
 
-                                            // Calculate proportional discount & delivery if only partial items of invoice are shown
-                                            $allItemsOfInvoice = App\Models\InvoiceItem::where('invoice_id', $data->id)->get();
-                                            $totalInvSub = (float) $allItemsOfInvoice->sum('subtotal');
-                                            if ($totalInvSub > 0 && $rowSubtotal < $totalInvSub) {
-                                                $ratio = $rowSubtotal / $totalInvSub;
-                                                $rowDiscount = round(((float) ($data->discount_amount ?? 0)) * $ratio, 2);
-                                                $rowDelivery = round(((float) ($data->delivery_charge ?? 0)) * $ratio, 2);
-                                            } else {
+                                            if (empty($has_item_filter)) {
                                                 $rowDiscount = (float) ($data->discount_amount ?? 0);
                                                 $rowDelivery = (float) ($data->delivery_charge ?? 0);
+                                                $rowTotal = (float) ($data->attributed_amount ?? $data->total_amount ?? 0);
+                                                $grossProfit = (float) ($data->attributed_profit ?? ($rowTotal - $goodCost));
+                                            } else {
+                                                $allItemsOfInvoice = App\Models\InvoiceItem::where('invoice_id', $data->id)->get();
+                                                $totalInvSub = (float) $allItemsOfInvoice->sum(fn($i) => max(0, (float) $i->subtotal - (float) $i->rtn_total));
+                                                if ($totalInvSub > 0 && $rowSubtotal < $totalInvSub) {
+                                                    $ratio = $rowSubtotal / $totalInvSub;
+                                                    $rowDiscount = round(((float) ($data->discount_amount ?? 0)) * $ratio, 2);
+                                                    $rowDelivery = round(((float) ($data->delivery_charge ?? 0)) * $ratio, 2);
+                                                    $rowVat = round(((float) ($data->vat_amount ?? 0)) * $ratio, 2);
+                                                } else {
+                                                    $rowDiscount = (float) ($data->discount_amount ?? 0);
+                                                    $rowDelivery = (float) ($data->delivery_charge ?? 0);
+                                                    $rowVat = (float) ($data->vat_amount ?? 0);
+                                                }
+                                                $rowTotal = round(max(0, $rowSubtotal - $rowDiscount) + $rowDelivery + $rowVat, 2);
+                                                $grossProfit = $rowTotal - $goodCost;
                                             }
 
-                                            $rowTotal = max(0, $rowSubtotal - $rowDiscount) + $rowDelivery;
-                                            $grossProfit =
-                                                $saleAmt - $goodCost - $rowDiscount + $rowDelivery;
                                             $total_sale += $saleAmt;
                                             $total_goods += $goodCost;
                                             $total_discount += $rowDiscount;
@@ -168,13 +266,13 @@
                                             $total_profit += $grossProfit;
                                             $total_amount += $rowTotal;
                                         @endphp
-                                        @if ($items->count() > 0)
+                                        @if ($groupedItems->count() > 0)
                                             <tr>
                                                 <td class="table_data_style_left">{{ $key + 1 }}</td>
-                                                <td>{{ date('m-d-Y', strtotime($items->first()?->date ?? $data->date)) }}</td>
+                                                <td>{{ date('m-d-Y', strtotime($data->date)) }}</td>
                                                 <td>{{ $data->invoice_no }}</td>
                                                 <td>
-                                                    @foreach ($items as $item)
+                                                    @foreach ($groupedItems as $item)
                                                         <ul>
                                                             <li>
                                                                 {{ $item->product?->name }}
@@ -182,56 +280,40 @@
                                                                     <br>
                                                                     IMEI: {{ str_replace(',', ', ', $item->imei) }}
                                                                 @endif
-                                                                @php
-                                                                    $itemNetSale = $item->inv_subtotal - $item->rtn_total;
-                                                                    $itemUnitCost = $item->main_qty > 0 ? $item->pur_subtotal / $item->main_qty : 0;
-                                                                    $itemReturnCost = $itemUnitCost * $item->rtn_main;
-                                                                    $itemNetPurchase = $item->pur_subtotal - $itemReturnCost;
-                                                                    
-                                                                    $total_inv_sub = $items->sum('inv_subtotal');
-                                                                    $prop_discount = $total_inv_sub > 0 ? ($item->inv_subtotal / $total_inv_sub) * $data->discount_amount : 0;
-                                                                    
-                                                                    $itemProfit = $itemNetSale - $itemNetPurchase;
-                                                                @endphp
                                                                 @if(can_view_purchase_price())
-                                                                <br><small class="text-success font-weight-bold">{{ __('Profit:') }} {{ number_format($itemProfit, 2) }}</small>
+                                                                <br><small class="text-success font-weight-bold">{{ __('Profit:') }} {{ number_format($item->profit, 2) }}</small>
                                                                 @endif
                                                             </li>
                                                         </ul>
                                                     @endforeach
                                                 </td>
                                                 <td>
-                                                    @foreach ($items as $item)
-                                                        @php
-                                                            
-                                                            $main_qty = $item->main_qty - $item->rtn_main;
-                                                            $sub_qty = $item->sub_qty - $item->rtn_sub;
-                                                        @endphp
-                                                        @if ($item->product->unit?->related_unit == null)
+                                                    @foreach ($groupedItems as $item)
+                                                        @if ($item->product?->unit?->related_unit == null)
                                                             <ul>
-                                                                <li>{{ $main_qty . ' ' . $item->product->unit?->name }}
+                                                                <li>{{ $fmtQty($item->net_main) . ' ' . ($item->product?->unit?->name ?? 'pcs') }}
                                                                 </li>
                                                             </ul>
                                                         @else
                                                             <ul>
-                                                                <li>{{ $main_qty . ' ' . $item->product->unit->name . ' ' . $sub_qty . ' ' . $item->product->unit->related_unit->name }}
+                                                                <li>{{ $fmtQty($item->net_main) . ' ' . $item->product->unit->name . ' ' . $fmtQty($item->net_sub) . ' ' . $item->product->unit->related_unit->name }}
                                                                 </li>
                                                             </ul>
                                                         @endif
                                                     @endforeach
                                                 </td>
                                                 <td>
-                                                    @foreach ($items as $item)
+                                                    @foreach ($groupedItems as $item)
                                                         <ul>
-                                                            <li>{{ $item->rate }}
+                                                            <li>{{ number_format((float) $item->rate, 2) }}
                                                             </li>
                                                         </ul>
                                                     @endforeach
                                                 </td>
                                                 <td>
-                                                    @foreach ($items as $item)
+                                                    @foreach ($groupedItems as $item)
                                                         <ul>
-                                                            <li>{{ $item->subtotal }}
+                                                            <li>{{ number_format((float) $item->net_subtotal, 2) }}
                                                             </li>
                                                         </ul>
                                                     @endforeach
@@ -242,8 +324,12 @@
                                                 <td class="table_data_style_right">
                                                     {{ number_format($rowTotal, 2) }}
                                                     {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
+                                                    @if(empty($has_item_filter) && abs((float) ($data->outside_edit_delta ?? 0)) > 0.005)
+                                                        <br><small class="text-muted">({{ __('Full:') }} {{ number_format((float) $data->total_amount, 2) }})</small>
+                                                    @endif
                                                 </td>
                                             </tr>
+                                        @endif
                                         @endif
                                     @empty
                                         <tr>
@@ -255,7 +341,7 @@
                                 <tfoot>
                                         <tr class="header_bg" style="font-size: 16px; font-weight: 700; font-family:sans-serif">
                                             <td class="header_style_left" colspan="4"><strong class="text-white">{{ __('Total:') }}</strong></td>
-                                            <td class="text-white">{{ $total_qty }} pcs</td>
+                                            <td class="text-white">{{ $fmtQty($total_qty) }} pcs</td>
                                             <td></td>
                                             <td class="text-white">{{ number_format($sub_total, 2) }}</td>
                                             <td class="text-white"><strong>{{ number_format($total_discount, 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong></td>
@@ -266,7 +352,7 @@
                                                 {{ __('Total Return:') }} <strong class="text-danger">{{ number_format($total_return_amount ?? 0, 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong>
                                             </td>
                                             <td colspan="3" class="text-center text-white py-2" style="border-top: 1px solid rgba(255,255,255,0.2);">
-                                                {{ __('Net Sale:') }} <strong class="text-primary">{{ number_format(max(0, $total_amount - ($total_return_amount ?? 0)), 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong>
+                                                {{ __('Net Sale:') }} <strong class="text-primary">{{ number_format($total_amount, 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong>
                                             </td>
                                             <td colspan="3" class="text-right text-white py-2" style="border-top: 1px solid rgba(255,255,255,0.2);">
                                                 @if(can_view_purchase_price())

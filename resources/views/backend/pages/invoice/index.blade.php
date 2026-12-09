@@ -222,26 +222,41 @@
                                 @endphp
                                 @forelse($invoices as $key => $data)
                                     @php
-                                        $total_paid += $data->total_paid;
-                                        $total_amt += $data->total_amount;
-                                        $total_due += $data->total_due;
-                                        $inv_items = App\Models\InvoiceItem::where('invoice_id', $data->id)->get();
-                                        $payments = App\Models\BankTransaction::where('invoice_id', $data->id)->get();
+                                        $isDateFiltered = !empty($hasDateFilter);
+                                        $rowDisplayAmt = $isDateFiltered ? (float) ($data->attributed_amount ?? $data->total_amount) : (float) $data->total_amount;
+                                        $rowDisplayPaid = $isDateFiltered ? (float) ($data->attributed_paid ?? $data->total_paid) : (float) $data->total_paid;
+                                        $rowDisplayDue = $isDateFiltered ? (float) ($data->attributed_due ?? $data->total_due) : (float) $data->total_due;
+                                        $rowDisplayDate = $isDateFiltered ? ($data->display_date ?? $data->date) : $data->date;
+                                        $isEditOnlyRow = $isDateFiltered && !empty($data->is_edit_adjustment_only);
+
+                                        $total_paid += $rowDisplayPaid;
+                                        $total_amt += $rowDisplayAmt;
+                                        $total_due += $rowDisplayDue;
+                                        $inv_items = $data->relationLoaded('invoiceItems')
+                                            ? $data->invoiceItems
+                                            : App\Models\InvoiceItem::where('invoice_id', $data->id)->get();
+                                        $payments = $data->relationLoaded('bankTransactions')
+                                            ? $data->bankTransactions
+                                            : App\Models\BankTransaction::where('invoice_id', $data->id)->get();
                                         $pay_count = $payments->count();
                                         $return_tbl = App\Models\ReturnTbl::where('invoice_id', $data->id)->first();
                                         $del_invoice = App\Models\Invoice::where('id', $data->id)->latest()->first();
-                                        // dd($del_invoice->id);
                                     @endphp
                                     <tr class="text-center">
                                         <td class="table_data_style_left">{{ $key + 1 }}</td>
                                         <td>
-                                            {{ $data->date }}
-                                            @if($data->created_at)
+                                            {{ $rowDisplayDate }}
+                                            @if($isEditOnlyRow)
+                                                <br><small class="text-info" style="font-size: 11px;">{{ __('Orig:') }} {{ $data->date }}</small>
+                                            @elseif($data->created_at)
                                                 <br><small class="text-muted" style="font-size: 11px;">{{ date('h:i A', strtotime($data->created_at)) }}</small>
                                             @endif
                                         </td>
                                         <td>
                                             <strong>{{ $data->invoice_no }}</strong>
+                                            @if($isEditOnlyRow)
+                                                <div><span class="badge badge-info mt-1" style="font-size: 10px;">{{ __('Edit/Exchange Adjustment') }}</span></div>
+                                            @endif
                                             @if(!empty($data->consignment_id))
                                                 <div><span class="badge bg-primary text-white mt-1" style="font-size: 11px; font-family: monospace;">CID: {{ $data->consignment_id }}</span></div>
                                             @endif
@@ -257,9 +272,14 @@
                                             $profit = $saleCost - $purchaseCost - $data->discount_amount;
                                             $total_profit += $profit;
                                         @endphp
-                                        <td>{{ $data->total_amount }}</td>
-                                        <td>{{ $data->total_paid }}</td>
-                                        <td>{{ $data->total_due }}</td>
+                                        <td>
+                                            {{ number_format($rowDisplayAmt, 2) }}
+                                            @if($isDateFiltered && !$isEditOnlyRow && abs((float) ($data->outside_edit_delta ?? 0)) > 0.005)
+                                                <br><small class="text-muted" style="font-size: 10px;">({{ __('Full:') }} {{ number_format((float) $data->total_amount, 2) }})</small>
+                                            @endif
+                                        </td>
+                                        <td>{{ number_format($rowDisplayPaid, 2) }}</td>
+                                        <td>{{ number_format($rowDisplayDue, 2) }}</td>
                                         <td>
                                             @if ($data->status == 0)
                                                 <span class="badge badge-warning">{{ __('Due') }}</span>
@@ -532,7 +552,8 @@
                                                   $origPaid = (float)($firstTx?->amount ?? 0);
                                                   $addedPaid = (float)$data->bankTransactions->where('pay_type', 'invpay_edit')->sum('amount');
                                                   $origAmt = max(0, (float)$data->total_amount - $addedPaid);
-                                                  $totalQtyCount = $raw_modal_items->sum('actual_main');
+                                                  $rawTotalQtyCount = (float) $raw_modal_items->sum('actual_main');
+                                                  $totalQtyCount = abs($rawTotalQtyCount - round($rawTotalQtyCount)) < 0.01 ? (int) round($rawTotalQtyCount) : round($rawTotalQtyCount, 2);
                                                   $origQtyCount = max(1, $totalQtyCount - ($addedPaid > 0 ? 1 : 0));
                                               @endphp
 
@@ -613,8 +634,10 @@
                                                           @foreach ($modal_items as $m_idx => $m_group)
                                                               @php
                                                                   $m_item = $m_group->first();
-                                                                  $tot_main = $m_group->sum('actual_main');
-                                                                  $tot_sub = $m_group->sum('actual_sub');
+                                                                  $raw_tot_main = (float) $m_group->sum('actual_main');
+                                                                  $tot_main = abs($raw_tot_main - round($raw_tot_main)) < 0.01 ? (int) round($raw_tot_main) : round($raw_tot_main, 2);
+                                                                  $raw_tot_sub = (float) $m_group->sum('actual_sub');
+                                                                  $tot_sub = abs($raw_tot_sub - round($raw_tot_sub)) < 0.01 ? (int) round($raw_tot_sub) : round($raw_tot_sub, 2);
                                                                   $tot_subtotal = $m_group->sum('subtotal');
                                                                   $tot_pur_subtotal = $m_group->sum('pur_subtotal');
                                                                   $tot_inv_subtotal = $m_group->sum('inv_subtotal');

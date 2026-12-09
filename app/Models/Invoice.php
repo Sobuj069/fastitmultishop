@@ -142,4 +142,139 @@ class Invoice extends Model
         }
         return $filtered;
     }
+
+    /**
+     * Attribute each invoice's sale amount, paid amount, COGS, and profit to the given date range [$sdate, $edate].
+     * Cross-date edit/exchange payments (invpay_edit / rtn_pay_edit) are attributed to the edit date,
+     * while the original date reflects the pre-edit amount, preserving exact conservation across all dates
+     * without ever splitting item quantities into decimals.
+     */
+    public static function attributeInvoicesToDateRange($invoices, string $sdate, string $edate)
+    {
+        $result = collect();
+
+        foreach ($invoices as $inv) {
+            $invDate = $inv->date ? date('Y-m-d', strtotime($inv->date)) : null;
+            $inRange = ($invDate !== null && $invDate >= $sdate && $invDate <= $edate);
+
+            $editTxs = $inv->relationLoaded('bankTransactions')
+                ? $inv->bankTransactions->whereIn('pay_type', ['invpay_edit', 'rtn_pay_edit'])
+                : BankTransaction::where('invoice_id', $inv->id)
+                    ->whereIn('pay_type', ['invpay_edit', 'rtn_pay_edit'])
+                    ->get();
+
+            $inRangeEditDelta = 0.0;
+            $outsideRangeEditDelta = 0.0;
+            $latestEditDateInRange = null;
+
+            foreach ($editTxs as $tx) {
+                $txDate = $tx->date ? date('Y-m-d', strtotime($tx->date)) : null;
+                if (!$txDate) {
+                    continue;
+                }
+                $signed = ($tx->pay_type === 'invpay_edit') ? (float) $tx->amount : -(float) $tx->amount;
+                if ($txDate >= $sdate && $txDate <= $edate) {
+                    $inRangeEditDelta += $signed;
+                    if ($latestEditDateInRange === null || $txDate > $latestEditDateInRange) {
+                        $latestEditDateInRange = $txDate;
+                    }
+                } else {
+                    $outsideRangeEditDelta += $signed;
+                }
+            }
+
+            if ($inRange) {
+                $attributedAmount = round((float) $inv->total_amount - $outsideRangeEditDelta, 2);
+                $attributedPaid = round(max(0, (float) $inv->total_paid - $outsideRangeEditDelta), 2);
+                $attributedDue = round((float) ($inv->total_due ?? 0), 2);
+                $isEditOnly = false;
+                $displayDate = $invDate;
+            } else {
+                if (abs($inRangeEditDelta) < 0.005) {
+                    continue;
+                }
+                $attributedAmount = round($inRangeEditDelta, 2);
+                $attributedPaid = round($inRangeEditDelta, 2);
+                $attributedDue = 0.0;
+                $isEditOnly = true;
+                $displayDate = $latestEditDateInRange ?? $edate;
+            }
+
+            // Compute net COGS for this invoice and attribute proportionally if split across dates
+            $invItems = $inv->relationLoaded('invoiceItems')
+                ? $inv->invoiceItems
+                : InvoiceItem::where('invoice_id', $inv->id)->get();
+
+            $invNetCogs = 0.0;
+            foreach ($invItems as $item) {
+                $grossMain = (float) $item->main_qty;
+                $unitCost = $grossMain > 0 ? ((float) $item->pur_subtotal / $grossMain) : 0.0;
+                $invNetCogs += max(0, (float) $item->pur_subtotal - ($unitCost * (float) $item->rtn_main));
+            }
+
+            if ($isEditOnly || abs($outsideRangeEditDelta) > 0.005) {
+                $ratio = ((float) $inv->total_amount > 0) ? ($attributedAmount / (float) $inv->total_amount) : 0.0;
+                $attributedCogs = round($invNetCogs * $ratio, 2);
+            } else {
+                $attributedCogs = round($invNetCogs, 2);
+            }
+
+            $inv->attributed_amount = $attributedAmount;
+            $inv->attributed_paid = $attributedPaid;
+            $inv->attributed_due = $attributedDue;
+            $inv->attributed_cogs = $attributedCogs;
+            $inv->attributed_profit = round($attributedAmount - $attributedCogs, 2);
+            $inv->is_edit_adjustment_only = $isEditOnly;
+            $inv->outside_edit_delta = round($outsideRangeEditDelta, 2);
+            $inv->in_range_edit_delta = round($inRangeEditDelta, 2);
+            $inv->display_date = $displayDate;
+
+            $result->push($inv);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Single source of truth for date-range sale totals across Dashboard, Sale List, Sale Report,
+     * Daily Report, User Sell Report, Item Sale Report, and Profit & Loss.
+     */
+    public static function getDateRangeSaleSummary(string $sdate, string $edate, ?int $branchId = null, ?int $userId = null): array
+    {
+        $query = self::with([
+            'bankTransactions' => function ($q) {
+                $q->whereIn('pay_type', ['invpay_edit', 'rtn_pay_edit']);
+            },
+            'invoiceItems',
+        ])->where(function ($q) use ($sdate, $edate) {
+            $q->whereBetween('date', [$sdate, $edate])
+              ->orWhereHas('bankTransactions', function ($bq) use ($sdate, $edate) {
+                  $bq->whereIn('pay_type', ['invpay_edit', 'rtn_pay_edit'])
+                     ->whereBetween('date', [$sdate, $edate]);
+              });
+        });
+
+        if ($branchId) {
+            $query->where('branch_id', $branchId);
+        }
+        if ($userId) {
+            $query->where('created_by', $userId);
+        }
+
+        $filtered = self::filterByFakeSale($query);
+        $attributed = self::attributeInvoicesToDateRange($filtered, $sdate, $edate);
+
+        $totalSale = round((float) $attributed->sum('attributed_amount'), 2);
+        $totalDiscount = round((float) $attributed->where('is_edit_adjustment_only', false)->sum('discount_amount'), 2);
+        $totalCogs = round((float) $attributed->sum('attributed_cogs'), 2);
+        $totalProfit = round($totalSale - $totalCogs, 2);
+
+        return [
+            'invoices'       => $attributed,
+            'total_sale'     => $totalSale,
+            'total_discount' => $totalDiscount,
+            'total_cogs'     => $totalCogs,
+            'total_profit'   => $totalProfit,
+        ];
+    }
 }

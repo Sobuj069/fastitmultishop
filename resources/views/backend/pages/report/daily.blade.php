@@ -89,7 +89,7 @@
 
                                             $bankAccount = App\Models\BankAccount::where('status', 1)->get();
                                             $userBranchId = auth()->user()->branch_id;
-                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                            $filterBranchId = session('branch_filter_id', null);
 
                                             if ($userBranchId == 1) {
                                                 if ($filterBranchId) {
@@ -302,7 +302,7 @@
                                                 @foreach ($bankAccount as $cash)
                                                     @php
                                                         $userBranchId = auth()->user()->branch_id;
-                                                        $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                        $filterBranchId = session('branch_filter_id', null);
                                                         if ($userBranchId == 1) {
                                                             if ($filterBranchId) {
                                                                 $cash_amount = App\Models\BankTransaction::getFakeSum(App\Models\BankTransaction::whereIn(
@@ -358,7 +358,7 @@
                                                     @foreach ($bankAccount as $cash)
                                                         @php
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
                                                                     $due_collect_amount = App\Models\BankTransaction::getFakeSum(App\Models\BankTransaction::where(
@@ -412,7 +412,7 @@
                                                     @foreach ($bankAccount as $cash)
                                                         @php
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
                                                                     $due_collect_amount = App\Models\BankTransaction::where(
@@ -470,7 +470,7 @@
                                                     @foreach ($bankAccount as $cash)
                                                         @php
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
                                                                     $deposit_amount = App\Models\BankTransaction::where(
@@ -526,7 +526,7 @@
                                                     @foreach ($bankAccount as $cash)
                                                         @php
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
 
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
@@ -584,7 +584,7 @@
                                                         @php
 
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
                                                                     $expense_amount = App\Models\BankTransaction::where(
@@ -643,7 +643,7 @@
                                                         @php
 
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
 
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
@@ -701,7 +701,7 @@
                                                     @foreach ($bankAccount as $cash)
                                                         @php
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
                                                                     $purchase_due_pay = App\Models\BankTransaction::where(
@@ -759,7 +759,7 @@
                                                     @foreach ($bankAccount as $cash)
                                                         @php
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
 
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
@@ -808,7 +808,7 @@
                                                     @foreach ($bankAccount as $cash)
                                                         @php
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
 
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {
@@ -852,7 +852,7 @@
                                                         @php
 
                                                             $userBranchId = auth()->user()->branch_id;
-                                                            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+                                                            $filterBranchId = session('branch_filter_id', null);
 
                                                             if ($userBranchId == 1) {
                                                                 if ($filterBranchId) {

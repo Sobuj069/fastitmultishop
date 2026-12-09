@@ -87,24 +87,66 @@
                                 <tbody>
                                     @php
                                         $sub_total = 0;
+                                        $fmtQty = function ($val) {
+                                            $v = (float) $val;
+                                            if (abs($v - round($v)) < 0.01) {
+                                                return (string) (int) round($v);
+                                            }
+                                            return rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+                                        };
                                     @endphp
                                     @forelse($invoiceItem as $key => $data)
                                         @php
-                                            $itemsQuery = App\Models\InvoiceItem::where('invoice_id', $data->id);
-                                            if (isset($sdate) && isset($edate)) {
-                                                $itemsQuery->whereBetween('date', [$sdate, $edate]);
-                                            }
-                                            $items = $itemsQuery->get();
-                                            $rowSubtotal = $items->sum('subtotal');
-                                            $sub_total += $rowSubtotal;
+                                            $isEditOnlyRow = !empty($data->is_edit_adjustment_only);
+                                            $rowTotal = (float) ($data->attributed_amount ?? $data->total_amount ?? 0);
+                                            $sub_total += $rowTotal;
                                         @endphp
-                                        @if ($items->count() > 0)
+                                        @if ($isEditOnlyRow)
                                         <tr>
                                             <td class="table_data_style_left">{{ $key + 1 }}</td>
-                                            <td>{{ date('m-d-Y', strtotime($items->first()?->date ?? $data->date)) }}</td>
+                                            <td>
+                                                {{ date('m-d-Y', strtotime($data->display_date ?? $data->date)) }}
+                                                <br><small class="text-muted">{{ __('Orig:') }} {{ date('m-d-Y', strtotime($data->date)) }}</small>
+                                            </td>
+                                            <td>
+                                                {{ $data->invoice_no }}
+                                                <br><span class="badge badge-info">{{ __('Edit / Exchange') }}</span>
+                                            </td>
+                                            <td>{{ __('Invoice Edit / Exchange Adjustment') }}</td>
+                                            <td>—</td>
+                                            <td>—</td>
+                                            <td>{{ number_format($rowTotal, 2) }}
+                                                {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
+                                            </td>
+                                            <td>{{ $data->user?->name }}</td>
+                                            <td>0.00
+                                                {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
+                                            </td>
+                                            <td class="table_data_style_right">{{ number_format($rowTotal, 2) }}
+                                                {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
+                                            </td>
+                                        </tr>
+                                        @else
+                                        @php
+                                            $groupedItems = $data->invoiceItems->groupBy(function ($it) {
+                                                return $it->product_id . '_' . ($it->product_variation_id ?? 0);
+                                            })->map(function ($grp) {
+                                                $first = $grp->first();
+                                                $netMain = max(0, (float) $grp->sum('main_qty') - (float) $grp->sum('rtn_main'));
+                                                return (object) [
+                                                    'product' => $first->product,
+                                                    'net_main' => $netMain,
+                                                    'rate' => $first->rate,
+                                                ];
+                                            })->values();
+                                        @endphp
+                                        @if ($groupedItems->count() > 0)
+                                        <tr>
+                                            <td class="table_data_style_left">{{ $key + 1 }}</td>
+                                            <td>{{ date('m-d-Y', strtotime($data->date)) }}</td>
                                             <td>{{ $data->invoice_no }}</td>
                                             <td>
-                                                @foreach ($items as $item)
+                                                @foreach ($groupedItems as $item)
                                                     <ul>
                                                         <li>
                                                             {{ $item->product?->name }}
@@ -113,30 +155,31 @@
                                                 @endforeach
                                             </td>
                                             <td>
-                                                @foreach ($items as $item)
+                                                @foreach ($groupedItems as $item)
                                                     <ul>
-                                                        <li>{{ $item->main_qty }}</li>
+                                                        <li>{{ $fmtQty($item->net_main) }}</li>
                                                     </ul>
                                                 @endforeach
                                             </td>
                                             <td>
-                                                @foreach ($items as $item)
+                                                @foreach ($groupedItems as $item)
                                                     <ul>
-                                                        <li>{{ $item->rate }}</li>
+                                                        <li>{{ number_format((float) $item->rate, 2) }}</li>
                                                     </ul>
                                                 @endforeach
                                             </td>
-                                            <td>{{ number_format($data->estimated_amount, 2) }}
+                                            <td>{{ number_format((float) $data->estimated_amount, 2) }}
                                                 {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
                                             </td>
-                                            <td>{{ $data->user->name }}</td>
-                                            <td>{{ number_format($data->discount_amount, 2) }}
+                                            <td>{{ $data->user?->name }}</td>
+                                            <td>{{ number_format((float) $data->discount_amount, 2) }}
                                                 {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
                                             </td>
-                                            <td class="table_data_style_right">{{ number_format($rowSubtotal, 2) }}
+                                            <td class="table_data_style_right">{{ number_format($rowTotal, 2) }}
                                                 {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
                                             </td>
                                         </tr>
+                                        @endif
                                         @endif
                                     @empty
                                         <tr>

@@ -53,7 +53,7 @@ class InvoiceController extends Controller
         $userBranchId = auth()->user()->branch_id ?? null;
         $filterBranchId = session('branch_filter_id', null);
 
-        $query = Invoice::with('customer', 'user');
+        $query = Invoice::with('customer', 'user', 'bankTransactions', 'invoiceItems');
         $custQuery = Customer::orderByRaw("CASE WHEN id = 1 THEN 0 ELSE 1 END")->orderBy('name', 'asc');
         if (!($userBranchId == 1 && !$filterBranchId)) {
             $custActiveBranchId = ($userBranchId == 1 && $filterBranchId) ? $filterBranchId : $userBranchId;
@@ -85,11 +85,19 @@ class InvoiceController extends Controller
                 $q->where('bank_id', $bankId);
             });
         }
-        if ($request->startDate != null && $request->endDate != null && $request->customer_id != null) {
-            $query->whereBetween('date', [$sdate, $edate])->where('customer_id', $request->customer_id);
-        }
-        if ($request->startDate != null && $request->endDate != null) {
-            $query->whereBetween('date', [$sdate, $edate]);
+        $hasDateFilter = ($request->startDate != null && $request->endDate != null);
+        $data['hasDateFilter'] = $hasDateFilter;
+        $data['sdate'] = $hasDateFilter ? $sdate : null;
+        $data['edate'] = $hasDateFilter ? $edate : null;
+
+        if ($hasDateFilter) {
+            $query->where(function ($dateQ) use ($sdate, $edate) {
+                $dateQ->whereBetween('date', [$sdate, $edate])
+                      ->orWhereHas('bankTransactions', function ($bq) use ($sdate, $edate) {
+                          $bq->whereIn('pay_type', ['invpay_edit', 'rtn_pay_edit'])
+                             ->whereBetween('date', [$sdate, $edate]);
+                      });
+            });
         }
 
         if ($request->customer_id) {
@@ -149,6 +157,14 @@ class InvoiceController extends Controller
 
         $invoices = $query->orderBy('created_at', 'desc')->get();
         $filtered = Invoice::filterByFakeSale($invoices);
+
+        if ($hasDateFilter) {
+            $filtered = Invoice::attributeInvoicesToDateRange($filtered, $sdate, $edate)
+                ->sortByDesc(function ($inv) {
+                    return ($inv->display_date ?? $inv->date) . ' ' . ($inv->created_at ? $inv->created_at->format('Y-m-d H:i:s') : '');
+                })
+                ->values();
+        }
 
         $currentPage = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
         $perPage = 20;
@@ -1499,15 +1515,9 @@ class InvoiceController extends Controller
                 $oldItem->delete();
             }
 
-            // STEP 2: Save new items and deduct stock with exchange value attribution
+            // STEP 2: Save new items and deduct stock cleanly on invoice date (no fractional qty splitting)
             $productIds = $request->input('product_id', []);
-            $isLaterDate = ($origInvoiceDate && $editDate !== $origInvoiceDate);
-            $oldTotalSubtotal = (float) $oldItems->sum('inv_subtotal');
-            $newTotalSubtotal = (float) array_sum($request->sub_total ?? []);
-
-            $shouldSplitExchange = ($isLaterDate && $newTotalSubtotal > $oldTotalSubtotal && $oldTotalSubtotal > 0);
-            $oldRatio = $shouldSplitExchange ? ($oldTotalSubtotal / $newTotalSubtotal) : 1;
-            $newRatio = $shouldSplitExchange ? (1 - $oldRatio) : 0;
+            $itemDate = $origInvoiceDate ?: $editDate;
 
             foreach ($productIds as $key => $product_id) {
                 $find_unit_id = Product::where('id', $product_id)->first();
@@ -1523,20 +1533,7 @@ class InvoiceController extends Controller
                     $selectedImeis = $this->parseImeis($request->imei[$key] ?? null);
                 }
 
-                if ($shouldSplitExchange) {
-                    // Row 1: Exchange base portion credited to original invoice date
-                    $oldMainQty = round($reqMainQty * $oldRatio, 4);
-                    $oldSubQty = round($reqSubQty * $oldRatio, 4);
-                    $this->createInvoiceItemRow($invoice, $find_unit_id, $product_id, $variation_id, $oldMainQty, $oldSubQty, $rate, round($prodDiscount * $oldRatio, 2), $origInvoiceDate, $selectedImeis, $request->warranty_value[$key] ?? null, $request->warranty_unit[$key] ?? null);
-
-                    // Row 2: Incremental portion added on today's edit date
-                    $newMainQty = round($reqMainQty * $newRatio, 4);
-                    $newSubQty = round($reqSubQty * $newRatio, 4);
-                    $this->createInvoiceItemRow($invoice, $find_unit_id, $product_id, $variation_id, $newMainQty, $newSubQty, $rate, round($prodDiscount * $newRatio, 2), $editDate, null, $request->warranty_value[$key] ?? null, $request->warranty_unit[$key] ?? null);
-                } else {
-                    $itemDate = $origInvoiceDate ?: $editDate;
-                    $this->createInvoiceItemRow($invoice, $find_unit_id, $product_id, $variation_id, $reqMainQty, $reqSubQty, $rate, $prodDiscount, $itemDate, $selectedImeis, $request->warranty_value[$key] ?? null, $request->warranty_unit[$key] ?? null);
-                }
+                $this->createInvoiceItemRow($invoice, $find_unit_id, $product_id, $variation_id, $reqMainQty, $reqSubQty, $rate, $prodDiscount, $itemDate, $selectedImeis, $request->warranty_value[$key] ?? null, $request->warranty_unit[$key] ?? null);
 
                 if (!empty($selectedImeis)) {
                     SerialNumber::where('product_id', $product_id)
@@ -2036,15 +2033,9 @@ class InvoiceController extends Controller
                 $oldItem->delete();
             }
 
-            // STEP 2️⃣ — Create updated items and deduct new stock
+            // STEP 2️⃣ — Create updated items and deduct new stock cleanly on invoice date (no fractional qty splitting)
             $productIds = $request->input('product_id', []);
-            $isLaterDate = ($origInvoiceDate && $today !== $origInvoiceDate);
-            $oldTotalSubtotal = (float) $oldExchangeItems->sum('inv_subtotal');
-            $newTotalSubtotal = (float) array_sum($request->sub_total ?? []);
-
-            $shouldSplitExchange = ($isLaterDate && $newTotalSubtotal > $oldTotalSubtotal && $oldTotalSubtotal > 0);
-            $oldRatio = $shouldSplitExchange ? ($oldTotalSubtotal / $newTotalSubtotal) : 1;
-            $newRatio = $shouldSplitExchange ? (1 - $oldRatio) : 0;
+            $itemDate = $origInvoiceDate ?: $today;
 
             foreach ($productIds as $key => $productId) {
                 $find_unit_id = Product::where('id', $productId)->first();
@@ -2060,20 +2051,7 @@ class InvoiceController extends Controller
                     $selectedImeis = $this->parseImeis($request->imei[$key] ?? null);
                 }
 
-                if ($shouldSplitExchange) {
-                    // Row 1: Exchange base portion credited to original invoice date
-                    $oldMainQty = round($reqMainQty * $oldRatio, 4);
-                    $oldSubQty = round($reqSubQty * $oldRatio, 4);
-                    $this->createInvoiceItemRow($invoice, $find_unit_id, $productId, $variationId, $oldMainQty, $oldSubQty, $rate, round($prodDiscount * $oldRatio, 2), $origInvoiceDate, $selectedImeis);
-
-                    // Row 2: Incremental portion added on today's edit date
-                    $newMainQty = round($reqMainQty * $newRatio, 4);
-                    $newSubQty = round($reqSubQty * $newRatio, 4);
-                    $this->createInvoiceItemRow($invoice, $find_unit_id, $productId, $variationId, $newMainQty, $newSubQty, $rate, round($prodDiscount * $newRatio, 2), $today, null);
-                } else {
-                    $itemDate = $origInvoiceDate ?: $today;
-                    $this->createInvoiceItemRow($invoice, $find_unit_id, $productId, $variationId, $reqMainQty, $reqSubQty, $rate, $prodDiscount, $itemDate, $selectedImeis);
-                }
+                $this->createInvoiceItemRow($invoice, $find_unit_id, $productId, $variationId, $reqMainQty, $reqSubQty, $rate, $prodDiscount, $itemDate, $selectedImeis);
 
                 // Mark IMEI as sold
                 if (!empty($selectedImeis)) {

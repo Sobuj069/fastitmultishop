@@ -91,11 +91,8 @@ class DashboardController extends Controller
             ? ReturnItem::where('branch_id', $filterBranchId)->sum('pur_subtotal')
             : ($userBranchId == 1 ? ReturnItem::sum('pur_subtotal') : ReturnItem::where('branch_id', $userBranchId)->sum('pur_subtotal'));
 
-        $dis = $discount - $returnDis;
-        $netSale = $saleCost - $returnSale;
-        $netPur = $purchaseCost - $returnPur;
-        $totalProfit = $netSale - $netPur;
-        $profit = $totalProfit - $dis;
+        $netPur = max(0, $purchaseCost - $returnPur);
+        $profit = $total_inv - $netPur;
         $sale_amu = $total_inv - $profit;
         $branchIdForStock = ($userBranchId == 1) ? $filterBranchId : $userBranchId;
         if ($branchIdForStock) {
@@ -198,36 +195,26 @@ public static function getRealSum($query, $column)
         $totalpurchase = 0;
         $totalExpense = 0;
 
-        if ($userBranchId == 1) {
-            if ($filterBranchId) {
-                $grossSale = InvoiceItem::getFakeSum(InvoiceItem::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange), 'inv_subtotal');
-                $returnSale = ReturnItem::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange)->sum('subtotal');
-                $discount = $this->getAttributableDiscount($dateRange, $filterBranchId);
-                $total_sale_today = max(0, $grossSale - $returnSale - $discount);
-                $totalpurchase = Purchase::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange)->sum('total_amount');
-                $totalExpense = Expense::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange)->sum('amount');
-            } else {
-                $grossSale = InvoiceItem::getFakeSum(InvoiceItem::whereBetween('date', $dateRange), 'inv_subtotal');
-                $returnSale = ReturnItem::whereBetween('date', $dateRange)->sum('subtotal');
-                $discount = $this->getAttributableDiscount($dateRange);
-                $total_sale_today = max(0, $grossSale - $returnSale - $discount);
-                $totalpurchase = Purchase::whereBetween('date', $dateRange)->sum('total_amount');
-                $totalExpense = Expense::whereBetween('date', $dateRange)->sum('amount');
-            }
-        } else {
-            $grossSale = InvoiceItem::getFakeSum(InvoiceItem::where('branch_id', $userBranchId)->whereBetween('date', $dateRange), 'inv_subtotal');
-            $returnSale = ReturnItem::where('branch_id', $userBranchId)->whereBetween('date', $dateRange)->sum('subtotal');
-            $discount = $this->getAttributableDiscount($dateRange, $userBranchId);
-            $total_sale_today = max(0, $grossSale - $returnSale - $discount);
-            $totalpurchase = Purchase::where('branch_id', $userBranchId)->whereBetween('date', $dateRange)->sum('total_amount');
-            $totalExpense = Expense::where('branch_id', $userBranchId)->whereBetween('date', $dateRange)->sum('amount');
+        $activeBranchId = ($userBranchId == 1) ? $filterBranchId : $userBranchId;
+
+        $saleSummary = Invoice::getDateRangeSaleSummary($sdate, $edate, $activeBranchId ? (int) $activeBranchId : null);
+        $purQuery = Purchase::whereBetween('date', $dateRange);
+        $expQuery = Expense::whereBetween('date', $dateRange);
+
+        if ($activeBranchId) {
+            $purQuery->where('branch_id', $activeBranchId);
+            $expQuery->where('branch_id', $activeBranchId);
         }
+
+        $total_sale_today = $saleSummary['total_sale'];
+        $totalpurchase = (float) $purQuery->sum('total_amount');
+        $totalExpense = (float) $expQuery->sum('amount');
 
         return [
             'sale'       => $total_sale_today,
             'purchase'   => $totalpurchase,
             'expense'    => $totalExpense,
-            'profit'     => $this->calculateProfit($dateRange),
+            'profit'     => $saleSummary['total_profit'],
         ];
     }
 
@@ -235,73 +222,14 @@ public static function getRealSum($query, $column)
     {
         $userBranchId = auth()->user()->branch_id;
         $filterBranchId = session('branch_filter_id', null);
+        $activeBranchId = ($userBranchId == 1) ? $filterBranchId : $userBranchId;
 
-        if ($userBranchId == 1) {
-            if ($filterBranchId) {
-                $saleCost = InvoiceItem::getFakeSum(InvoiceItem::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange), 'inv_subtotal');
-                $purchaseCost = InvoiceItem::getFakeSum(InvoiceItem::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange), 'pur_subtotal');
-                $returnSale = ReturnItem::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange)->sum('subtotal');
-                $returnPur = ReturnItem::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange)->sum('pur_subtotal');
-                $discount = $this->getAttributableDiscount($dateRange, $filterBranchId);
-                $returnDis = ReturnTbl::where('branch_id', $filterBranchId)->whereBetween('date', $dateRange)->sum('discount_amount');
-            } else {
-                $saleCost = InvoiceItem::getFakeSum(InvoiceItem::whereBetween('date', $dateRange), 'inv_subtotal');
-                $purchaseCost = InvoiceItem::getFakeSum(InvoiceItem::whereBetween('date', $dateRange), 'pur_subtotal');
-                $returnSale = ReturnItem::whereBetween('date', $dateRange)->sum('subtotal');
-                $returnPur = ReturnItem::whereBetween('date', $dateRange)->sum('pur_subtotal');
-                $discount = $this->getAttributableDiscount($dateRange);
-                $returnDis = ReturnTbl::whereBetween('date', $dateRange)->sum('discount_amount');
-            }
-        } else {
-            $saleCost = InvoiceItem::getFakeSum(InvoiceItem::where('branch_id', $userBranchId)->whereBetween('date', $dateRange), 'inv_subtotal');
-            $purchaseCost = InvoiceItem::getFakeSum(InvoiceItem::where('branch_id', $userBranchId)->whereBetween('date', $dateRange), 'pur_subtotal');
-            $returnSale = ReturnItem::where('branch_id', $userBranchId)->whereBetween('date', $dateRange)->sum('subtotal');
-            $returnPur = ReturnItem::where('branch_id', $userBranchId)->whereBetween('date', $dateRange)->sum('pur_subtotal');
-            $discount = $this->getAttributableDiscount($dateRange, $userBranchId);
-            $returnDis = ReturnTbl::where('branch_id', $userBranchId)->whereBetween('date', $dateRange)->sum('discount_amount');
-        }
-
-        $netSale = $saleCost - $returnSale;
-        $netPur = $purchaseCost - $returnPur;
-        $dis = $discount - $returnDis;
-        $totalProfit = $netSale - $netPur;
-        $profit = $totalProfit - $dis;
-        return $profit;
+        return Invoice::getDateRangeSaleSummary($dateRange[0], $dateRange[1], $activeBranchId ? (int) $activeBranchId : null)['total_profit'];
     }
 
     private function getAttributableDiscount($dateRange, $branchId = null, $userId = null)
     {
-        $invItemsQuery = InvoiceItem::whereBetween('date', $dateRange);
-        if ($branchId) {
-            $invItemsQuery->where('branch_id', $branchId);
-        }
-        if ($userId) {
-            $invItemsQuery->whereHas('invoice', fn($q) => $q->where('created_by', $userId));
-        }
-
-        $invIds = $invItemsQuery->pluck('invoice_id')->unique();
-
-        $totalAttributable = 0;
-        foreach ($invIds as $id) {
-            $inv = Invoice::find($id);
-            if (!$inv || $inv->is_fake) continue;
-
-            $discAmount = (float) ($inv->discount_amount ?? 0);
-            if ($discAmount <= 0) continue;
-
-            $inRangeSub = (float) InvoiceItem::where('invoice_id', $id)
-                ->whereBetween('date', $dateRange)
-                ->sum('inv_subtotal');
-            $allSub = (float) InvoiceItem::where('invoice_id', $id)->sum('inv_subtotal');
-
-            if ($allSub > 0 && $inRangeSub < $allSub) {
-                $ratio = $inRangeSub / $allSub;
-                $totalAttributable += round($discAmount * $ratio, 2);
-            } else {
-                $totalAttributable += $discAmount;
-            }
-        }
-        return (float) $totalAttributable;
+        return Invoice::getDateRangeSaleSummary($dateRange[0], $dateRange[1], $branchId ? (int) $branchId : null, $userId ? (int) $userId : null)['total_discount'];
     }
 
 
@@ -364,23 +292,31 @@ public static function getRealSum($query, $column)
         $branchId = ($userBranchId == 1 && $filterBranchId) ? $filterBranchId : ($userBranchId == 1 ? null : $userBranchId);
 
         $itemsQuery = InvoiceItem::with(['product'])
-            ->whereBetween('date', [$sdate, $edate]);
+            ->whereHas('invoice', function ($q) use ($sdate, $edate, $isSalesman, $authUser, $branchId) {
+                $q->whereBetween('date', [$sdate, $edate]);
+                if ($isSalesman) {
+                    $q->where('created_by', $authUser->id);
+                } elseif ($branchId) {
+                    $q->where('branch_id', $branchId);
+                }
+            });
 
         $returnsQuery = ReturnItem::with(['product'])
-            ->whereBetween('date', [$sdate, $edate]);
+            ->whereHas('invoice', function ($q) use ($sdate, $edate, $isSalesman, $authUser, $branchId) {
+                $q->whereBetween('date', [$sdate, $edate]);
+                if ($isSalesman) {
+                    $q->where('created_by', $authUser->id);
+                } elseif ($branchId) {
+                    $q->where('branch_id', $branchId);
+                }
+            });
 
         $invDiscountQuery = Invoice::query()->whereBetween('date', [$sdate, $edate]);
 
         if ($isSalesman) {
-            $itemsQuery->whereHas('invoice', fn($q) => $q->where('created_by', $authUser->id));
-            $returnsQuery->whereHas('invoice', fn($q) => $q->where('created_by', $authUser->id));
             $invDiscountQuery->where('created_by', $authUser->id);
-        } else {
-            if ($branchId) {
-                $itemsQuery->where('branch_id', $branchId);
-                $returnsQuery->where('branch_id', $branchId);
-                $invDiscountQuery->where('branch_id', $branchId);
-            }
+        } elseif ($branchId) {
+            $invDiscountQuery->where('branch_id', $branchId);
         }
 
         $allInvoiceItems = InvoiceItem::filterByFakeSale($itemsQuery);
@@ -407,8 +343,10 @@ public static function getRealSum($query, $column)
             $product = $items->first()?->product ?? $retItems->first()?->product;
             if (!$product) continue;
 
-            $totalQty = (float)$items->sum('main_qty');
-            $returnQty = (float)$retItems->sum('main_qty');
+            $rawTotalQty = (float)$items->sum('main_qty');
+            $totalQty = abs($rawTotalQty - round($rawTotalQty)) < 0.01 ? (float) round($rawTotalQty) : round($rawTotalQty, 2);
+            $rawReturnQty = (float)$retItems->sum('main_qty');
+            $returnQty = abs($rawReturnQty - round($rawReturnQty)) < 0.01 ? (float) round($rawReturnQty) : round($rawReturnQty, 2);
             $totalSale = (float)$items->sum('inv_subtotal');
             $returnSale = (float)$retItems->sum('subtotal');
             $productDiscount = (float)$items->sum(fn($i) => $i->discount_amount ?? 0);
@@ -450,7 +388,7 @@ public static function getRealSum($query, $column)
             return $b['total_sale'] <=> $a['total_sale'];
         });
 
-        $grandTotalNetSale = max(0, $grandTotalSaleAmount - $grandTotalReturnAmount - $grandTotalDiscount);
+        $grandTotalNetSale = Invoice::getDateRangeSaleSummary($sdate, $edate, $branchId ? (int) $branchId : null, $isSalesman ? (int) $authUser->id : null)['total_sale'];
 
         $responseData = [
             'success' => true,
@@ -525,23 +463,31 @@ public static function getRealSum($query, $column)
         $branchId = ($userBranchId == 1 && $filterBranchId) ? $filterBranchId : ($userBranchId == 1 ? null : $userBranchId);
 
         $itemsQuery = InvoiceItem::with(['product'])
-            ->whereBetween('date', [$sdate, $edate]);
+            ->whereHas('invoice', function ($q) use ($sdate, $edate, $isSalesman, $authUser, $branchId) {
+                $q->whereBetween('date', [$sdate, $edate]);
+                if ($isSalesman) {
+                    $q->where('created_by', $authUser->id);
+                } elseif ($branchId) {
+                    $q->where('branch_id', $branchId);
+                }
+            });
 
         $returnsQuery = ReturnItem::with(['product'])
-            ->whereBetween('date', [$sdate, $edate]);
+            ->whereHas('invoice', function ($q) use ($sdate, $edate, $isSalesman, $authUser, $branchId) {
+                $q->whereBetween('date', [$sdate, $edate]);
+                if ($isSalesman) {
+                    $q->where('created_by', $authUser->id);
+                } elseif ($branchId) {
+                    $q->where('branch_id', $branchId);
+                }
+            });
 
         $invDiscountQuery = Invoice::query()->whereBetween('date', [$sdate, $edate]);
 
         if ($isSalesman) {
-            $itemsQuery->whereHas('invoice', fn($q) => $q->where('created_by', $authUser->id));
-            $returnsQuery->whereHas('invoice', fn($q) => $q->where('created_by', $authUser->id));
             $invDiscountQuery->where('created_by', $authUser->id);
-        } else {
-            if ($branchId) {
-                $itemsQuery->where('branch_id', $branchId);
-                $returnsQuery->where('branch_id', $branchId);
-                $invDiscountQuery->where('branch_id', $branchId);
-            }
+        } elseif ($branchId) {
+            $invDiscountQuery->where('branch_id', $branchId);
         }
 
         $allInvoiceItems = InvoiceItem::filterByFakeSale($itemsQuery);
@@ -568,8 +514,10 @@ public static function getRealSum($query, $column)
             $product = $items->first()?->product ?? $retItems->first()?->product;
             if (!$product) continue;
 
-            $totalQty = (float)$items->sum('main_qty');
-            $returnQty = (float)$retItems->sum('main_qty');
+            $rawTotalQty = (float)$items->sum('main_qty');
+            $totalQty = abs($rawTotalQty - round($rawTotalQty)) < 0.01 ? (float) round($rawTotalQty) : round($rawTotalQty, 2);
+            $rawReturnQty = (float)$retItems->sum('main_qty');
+            $returnQty = abs($rawReturnQty - round($rawReturnQty)) < 0.01 ? (float) round($rawReturnQty) : round($rawReturnQty, 2);
             $totalSale = (float)$items->sum('inv_subtotal');
             $returnSale = (float)$retItems->sum('subtotal');
             $productDiscount = (float)$items->sum(fn($i) => $i->discount_amount ?? 0);
@@ -606,7 +554,7 @@ public static function getRealSum($query, $column)
             return $b['total_sale'] <=> $a['total_sale'];
         });
 
-        $grandTotalNetSale = max(0, $grandTotalSaleAmount - $grandTotalReturnAmount - $grandTotalDiscount);
+        $grandTotalNetSale = Invoice::getDateRangeSaleSummary($sdate, $edate, $branchId ? (int) $branchId : null, $isSalesman ? (int) $authUser->id : null)['total_sale'];
         $branch = $branchId ? \App\Models\Branch::find($branchId) : null;
 
         $canViewCost = can_view_purchase_price($authUser);
@@ -669,23 +617,31 @@ public static function getRealSum($query, $column)
         $branchId = ($userBranchId == 1 && $filterBranchId) ? $filterBranchId : ($userBranchId == 1 ? null : $userBranchId);
 
         $itemsQuery = InvoiceItem::with(['product'])
-            ->whereBetween('date', [$sdate, $edate]);
+            ->whereHas('invoice', function ($q) use ($sdate, $edate, $isSalesman, $authUser, $branchId) {
+                $q->whereBetween('date', [$sdate, $edate]);
+                if ($isSalesman) {
+                    $q->where('created_by', $authUser->id);
+                } elseif ($branchId) {
+                    $q->where('branch_id', $branchId);
+                }
+            });
 
         $returnsQuery = ReturnItem::with(['product'])
-            ->whereBetween('date', [$sdate, $edate]);
+            ->whereHas('invoice', function ($q) use ($sdate, $edate, $isSalesman, $authUser, $branchId) {
+                $q->whereBetween('date', [$sdate, $edate]);
+                if ($isSalesman) {
+                    $q->where('created_by', $authUser->id);
+                } elseif ($branchId) {
+                    $q->where('branch_id', $branchId);
+                }
+            });
 
         $invDiscountQuery = Invoice::query()->whereBetween('date', [$sdate, $edate]);
 
         if ($isSalesman) {
-            $itemsQuery->whereHas('invoice', fn($q) => $q->where('created_by', $authUser->id));
-            $returnsQuery->whereHas('invoice', fn($q) => $q->where('created_by', $authUser->id));
             $invDiscountQuery->where('created_by', $authUser->id);
-        } else {
-            if ($branchId) {
-                $itemsQuery->where('branch_id', $branchId);
-                $returnsQuery->where('branch_id', $branchId);
-                $invDiscountQuery->where('branch_id', $branchId);
-            }
+        } elseif ($branchId) {
+            $invDiscountQuery->where('branch_id', $branchId);
         }
 
         $allInvoiceItems = InvoiceItem::filterByFakeSale($itemsQuery);
@@ -712,8 +668,10 @@ public static function getRealSum($query, $column)
             $product = $items->first()?->product ?? $retItems->first()?->product;
             if (!$product) continue;
 
-            $totalQty = (float)$items->sum('main_qty');
-            $returnQty = (float)$retItems->sum('main_qty');
+            $rawTotalQty = (float)$items->sum('main_qty');
+            $totalQty = abs($rawTotalQty - round($rawTotalQty)) < 0.01 ? (float) round($rawTotalQty) : round($rawTotalQty, 2);
+            $rawReturnQty = (float)$retItems->sum('main_qty');
+            $returnQty = abs($rawReturnQty - round($rawReturnQty)) < 0.01 ? (float) round($rawReturnQty) : round($rawReturnQty, 2);
             $totalSale = (float)$items->sum('inv_subtotal');
             $returnSale = (float)$retItems->sum('subtotal');
             $productDiscount = (float)$items->sum(fn($i) => $i->discount_amount ?? 0);
@@ -750,7 +708,7 @@ public static function getRealSum($query, $column)
             return $b['total_sale'] <=> $a['total_sale'];
         });
 
-        $grandTotalNetSale = max(0, $grandTotalSaleAmount - $grandTotalReturnAmount - $grandTotalDiscount);
+        $grandTotalNetSale = Invoice::getDateRangeSaleSummary($sdate, $edate, $branchId ? (int) $branchId : null, $isSalesman ? (int) $authUser->id : null)['total_sale'];
         $branch = $branchId ? \App\Models\Branch::find($branchId) : null;
 
         $canViewCost = can_view_purchase_price($authUser);

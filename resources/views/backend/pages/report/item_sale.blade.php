@@ -120,35 +120,56 @@
                                         $total_discount = 0;
                                         $total_amount = 0;
                                         $total_qty = 0;
-                                    @endphp
-                                    @forelse($invoiceItem as $key => $item)
-                                        @php
-                                        $product = App\Models\Product::where('id', $item->product_id)
-                                        ->with('unit.related_unit')
-                                        ->first();
-                                        if ($product && $product->is_service == 0) {
-                                            if ($product->unit?->related_unit == null) {
-                                                // Sub unit নাই → normal show
-                                                $qty = $item->main_qty . ' ' . ($product->unit?->name ?? 'pcs');
-                                            } else {
-                                                // Sub unit আছে → সব convert হবে main unit এ
-                                                $sub_qty = $item->sub_qty ?? 0;
-                                                $related_value = $product->unit->related_value ?? 1; // ১ main unit = কত sub unit
-                                                // main_qty + sub_qty convert to main unit
-                                                $total_main = $item->main_qty + $sub_qty / $related_value;
-                                                // চূড়ান্ত show → শুধু main unit এ
-                                                $qty = $total_main . ' ' . $product->unit->name;
+                                        $fmtQty = function ($val) {
+                                            $v = (float) $val;
+                                            if (abs($v - round($v)) < 0.01) {
+                                                return (string) (int) round($v);
                                             }
-                                        } else {
-                                            $qty = $item->main_qty . ' pcs';
-                                        }
+                                            return rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+                                        };
+                                        $groupedInvoiceItems = $invoiceItem->groupBy(function ($it) {
+                                            return $it->invoice_id . '_' . $it->product_id . '_' . ($it->product_variation_id ?? 0);
+                                        })->map(function ($grp) {
+                                            $first = $grp->first();
+                                            $rawMain = (float) $grp->sum('main_qty');
+                                            $cleanMain = abs($rawMain - round($rawMain)) < 0.01 ? (float) round($rawMain) : round($rawMain, 2);
+                                            $rawSub = (float) $grp->sum('sub_qty');
+                                            $cleanSub = abs($rawSub - round($rawSub)) < 0.01 ? (float) round($rawSub) : round($rawSub, 2);
+                                            return (object) [
+                                                'invoice' => $first->invoice,
+                                                'product' => $first->product,
+                                                'date' => $first->invoice?->date ?? $first->date,
+                                                'main_qty' => $cleanMain,
+                                                'sub_qty' => $cleanSub,
+                                                'rate' => $first->rate,
+                                                'product_discount' => (float) $grp->sum(fn($i) => (float) ($i->product_discount ?? 0)),
+                                                'subtotal' => (float) $grp->sum('subtotal'),
+                                                'imei' => $grp->pluck('imei')->filter()->implode(', '),
+                                            ];
+                                        })->values();
+                                    @endphp
+                                    @forelse($groupedInvoiceItems as $key => $item)
+                                        @php
+                                            $product = $item->product;
+                                            if ($product && $product->is_service == 0) {
+                                                if ($product->unit?->related_unit == null) {
+                                                    $qty = $fmtQty($item->main_qty) . ' ' . ($product->unit?->name ?? 'pcs');
+                                                } else {
+                                                    $sub_qty = $item->sub_qty ?? 0;
+                                                    $related_value = ($product->unit->related_value ?? 1) ?: 1;
+                                                    $total_main = $item->main_qty + $sub_qty / $related_value;
+                                                    $qty = $fmtQty($total_main) . ' ' . $product->unit->name;
+                                                }
+                                            } else {
+                                                $qty = $fmtQty($item->main_qty) . ' pcs';
+                                            }
                                             $total_discount += $item->product_discount;
                                             $total_amount += $item->subtotal;
                                             $total_qty += $item->main_qty;
                                         @endphp
                                         <tr>
                                             <td>{{ $key + 1 }}</td>
-                                            <td>{{ date('m-d-Y', strtotime($item->date ?? $item->invoice?->date)) }}</td>
+                                            <td>{{ date('m-d-Y', strtotime($item->date)) }}</td>
                                             <td>{{ $item->invoice?->invoice_no }}</td>
                                             <td>{{ $item->product?->category?->name }}</td>
                                             @if (env('APP_SUB_CATEGORY') == 'yes')
@@ -162,7 +183,7 @@
                                                 @endif
                                             </td>
                                             <td>{{ $qty }}</td>
-                                            <td>{{ $item->rate }}</td>
+                                            <td>{{ number_format((float) $item->rate, 2) }}</td>
                                             <td>{{ number_format((float) $item->product_discount, 2) }}</td>
                                             <td>{{ number_format($item->subtotal, 2) }}</td>
                                         </tr>
@@ -176,21 +197,21 @@
                                     @endforelse
 
                                     @if (isset($returnItems))
-                                        @php $slOffset = count($invoiceItem ?? []); @endphp
+                                        @php $slOffset = $groupedInvoiceItems->count(); @endphp
                                         @foreach($returnItems as $rKey => $rtn)
                                             @php
                                                 $rtnProduct = $rtn->product;
                                                 if ($rtnProduct && $rtnProduct->is_service == 0) {
                                                     if ($rtnProduct->unit?->related_unit == null) {
-                                                        $rtnQty = $rtn->main_qty . ' ' . ($rtnProduct->unit?->name ?? 'pcs');
+                                                        $rtnQty = $fmtQty($rtn->main_qty) . ' ' . ($rtnProduct->unit?->name ?? 'pcs');
                                                     } else {
                                                         $sub_qty = $rtn->sub_qty ?? 0;
-                                                        $related_value = $rtnProduct->unit->related_value ?? 1;
+                                                        $related_value = ($rtnProduct->unit->related_value ?? 1) ?: 1;
                                                         $total_main = $rtn->main_qty + $sub_qty / $related_value;
-                                                        $rtnQty = $total_main . ' ' . $rtnProduct->unit->name;
+                                                        $rtnQty = $fmtQty($total_main) . ' ' . $rtnProduct->unit->name;
                                                     }
                                                 } else {
-                                                    $rtnQty = $rtn->main_qty . ' pcs';
+                                                    $rtnQty = $fmtQty($rtn->main_qty) . ' pcs';
                                                 }
                                                 $total_amount -= $rtn->subtotal;
                                                 $total_qty -= $rtn->main_qty;
@@ -212,7 +233,7 @@
                                                     @endif
                                                 </td>
                                                 <td class="text-danger font-weight-bold">-{{ $rtnQty }}</td>
-                                                <td>{{ $rtn->rate }}</td>
+                                                <td>{{ number_format((float) $rtn->rate, 2) }}</td>
                                                 <td>0.00</td>
                                                 <td class="text-danger font-weight-bold">-{{ number_format($rtn->subtotal, 2) }}</td>
                                             </tr>
@@ -223,7 +244,7 @@
                                     <tr class="header_bg text-white" style="font-size: 16px; font-weight: 700; font-family: sans-serif; background: #000ce2 !important; color: #ffffff !important;">
                                         <td class="header_style_left text-white" colspan="3" style="background: #000ce2 !important; color: #ffffff !important;"></td>
                                         <td colspan="{{ env('APP_SUB_CATEGORY') == 'yes' ? 3 : 2 }}" style="background: #000ce2 !important; color: #ffffff !important;"> <strong class="text-white"> {{ __('Total:') }} </strong></td>
-                                        <td class="text-white" colspan="1" style="background: #000ce2 !important; color: #ffffff !important;">{{ $total_qty }} pcs</td>
+                                        <td class="text-white" colspan="1" style="background: #000ce2 !important; color: #ffffff !important;">{{ $fmtQty($total_qty) }} pcs</td>
                                         <td class="text-white" colspan="1" style="background: #000ce2 !important; color: #ffffff !important;"></td>
                                         <td class="text-white" colspan="1" style="background: #000ce2 !important; color: #ffffff !important;">{{ number_format($total_discount, 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</td>
                                         <td class="header_style_right text-white text-left" colspan="1" style="background: #000ce2 !important; color: #ffffff !important;"><strong>
@@ -231,6 +252,16 @@
                                                 {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}
                                             </strong></td>
                                     </tr>
+                                    @if (empty($has_item_filter) && isset($invoice_net_total))
+                                        <tr style="background: #1e293b; color: white; font-size: 15px; font-weight: 600;">
+                                            <td colspan="{{ env('APP_SUB_CATEGORY') == 'yes' ? 6 : 5 }}" class="text-left text-white py-2" style="border-top: 1px solid rgba(255,255,255,0.2);">
+                                                {{ __('Invoice Discount:') }} <strong class="text-warning">{{ number_format($invoice_discount_total ?? 0, 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong>
+                                            </td>
+                                            <td colspan="4" class="text-right text-white py-2" style="border-top: 1px solid rgba(255,255,255,0.2);">
+                                                {{ __('Net Sale Total:') }} <strong class="text-success">{{ number_format($invoice_net_total, 2) }} {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong>
+                                            </td>
+                                        </tr>
+                                    @endif
                                 </tfoot>
                             </table>
                         @else
