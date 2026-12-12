@@ -14,7 +14,12 @@ class BranchController extends Controller
      */
     public function index()
     {
-        $branchs = Branch::orderBy('id', 'desc')->get();
+        $branchs = Branch::orderBy('id', 'desc')->get()->map(function ($branch) {
+            $blockers = $branch->getDeletionBlockers();
+            $branch->deletion_blockers = $blockers;
+            $branch->can_delete = empty($blockers);
+            return $branch;
+        });
         return view('backend.pages.branch.index', compact('branchs'));
     }
 
@@ -101,9 +106,38 @@ class BranchController extends Controller
     public function destroy(string $id)
     {
         $branch = Branch::find($id);
-        logActivity('Delete Branch', "Branch '{$branch->name}' deleted", $branch);
-        $branch->delete();
-        session()->flash('success', __('Branch deleted successfully'));
+        if (!$branch) {
+            session()->flash('error', __('Branch not found.'));
+            return back();
+        }
+
+        $blockers = $branch->getDeletionBlockers();
+        if (!empty($blockers)) {
+            $reasonList = implode(', ', $blockers);
+            session()->flash('error', __("Cannot delete branch ':name' because it has existing records (:reasons).", [
+                'name' => $branch->name,
+                'reasons' => $reasonList,
+            ]));
+            return back();
+        }
+
+        try {
+            $branchName = $branch->name;
+            logActivity('Delete Branch', "Branch '{$branchName}' deleted", $branch);
+            $branch->delete();
+
+            if (session('branch_filter_id') == $id) {
+                session()->forget('branch_filter_id');
+            }
+            if (session('branch_id') == $id) {
+                session()->forget(['branch_id', 'branch_name']);
+            }
+
+            session()->flash('success', __('Branch deleted successfully'));
+        } catch (\Illuminate\Database\QueryException $e) {
+            session()->flash('error', __('Cannot delete this branch because it is referenced by other records in the system.'));
+        }
+
         return back();
     }
 

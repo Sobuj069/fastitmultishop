@@ -51,10 +51,10 @@
                                         <td class="table_data_style_right">
                                             <div class="dropdown">
                                                 <button class="btn add_list_btn btn-sm dropdown-toggle" type="button"
-                                                    id="dropdownMenuButton" data-toggle="dropdown">
+                                                    id="dropdownMenuButton-{{ $data->id }}" data-toggle="dropdown">
                                                     {{ __('Action') }}
                                                 </button>
-                                                <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
+                                                <div class="dropdown-menu" aria-labelledby="dropdownMenuButton-{{ $data->id }}">
                                                     @if (check_permission('branch.update'))
                                                         <a href="#" data-toggle="modal"
                                                             data-target="#editModal-{{ $data->id }}"
@@ -65,11 +65,23 @@
 
                                                     @if (check_permission('branch.destroy'))
                                                         @if ($data->id != 1)
-                                                            <a href="#" data-toggle="modal"
-                                                                data-target="#deleteModal-{{ $data->id }}"
-                                                                class="dropdown-item text-danger">
-                                                                <i class="feather icon-trash"></i> {{ __('Delete') }}
-                                                            </a>
+                                                            @if (!empty($data->can_delete))
+                                                                <a href="#" data-toggle="modal"
+                                                                    data-target="#deleteModal-{{ $data->id }}"
+                                                                    class="dropdown-item text-danger">
+                                                                    <i class="feather icon-trash"></i> {{ __('Delete') }}
+                                                                </a>
+                                                            @else
+                                                                @php
+                                                                    $blockerText = implode(', ', $data->deletion_blockers ?? []);
+                                                                @endphp
+                                                                <a href="#" class="dropdown-item text-muted disabled"
+                                                                    onclick="alert('{{ addslashes(__('Cannot delete this branch because it has existing records:')) }} {{ addslashes($blockerText) }}'); return false;"
+                                                                    title="{{ __('Cannot delete: ') }}{{ $blockerText }}">
+                                                                    <i class="feather icon-lock"></i> {{ __('Delete') }}
+                                                                    <small class="badge badge-warning ml-1">{{ __('In Use') }}</small>
+                                                                </a>
+                                                            @endif
                                                         @endif
                                                     @endif
 
@@ -117,11 +129,13 @@
                         </form>
 
                         {{-- delete modal --}}
-                        <form action="{{ route('branch.destroy', $data->id) }}" method="POST">
-                            @csrf
-                            @method('DELETE')
-                            <x-delete-modal title="{{ __('Branch') }}" id="{{ $data->id }}" />
-                        </form>
+                        @if (!empty($data->can_delete))
+                            <form action="{{ route('branch.destroy', $data->id) }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <x-delete-modal title="{{ __('Branch') }}" id="{{ $data->id }}" />
+                            </form>
+                        @endif
                     @endforeach
 
                 </div>
