@@ -43,7 +43,7 @@
                                             @if($data->type == 'percentage')
                                                 {{ number_format($data->value, 2) }} %
                                             @else
-                                                Tk {{ number_format($data->value, 2) }}
+                                                {{ app_currency() }} {{ number_format($data->value, 2) }}
                                             @endif
                                         </td>
                                         <td>
@@ -113,7 +113,7 @@
                                                 <label class="font-weight-bold">{{ __('Discount Type') }} <span class="text-danger">*</span></label>
                                                 <select name="type" class="form-control" required>
                                                     <option value="percentage" {{ $data->type == 'percentage' ? 'selected' : '' }}>{{ __('Percentage (%)') }}</option>
-                                                    <option value="fixed" {{ $data->type == 'fixed' ? 'selected' : '' }}>{{ __('Fixed Amount (Tk)') }}</option>
+                                                    <option value="fixed" {{ $data->type == 'fixed' ? 'selected' : '' }}>{{ __('Fixed Amount') }} ({{ app_currency() }})</option>
                                                 </select>
                                             </div>
 
@@ -194,13 +194,13 @@
                             <label class="font-weight-bold">{{ __('Discount Type') }} <span class="text-danger">*</span></label>
                             <select name="type" class="form-control" required>
                                 <option value="percentage">{{ __('Percentage (%)') }}</option>
-                                <option value="fixed">{{ __('Fixed Amount (Tk)') }}</option>
+                                <option value="fixed">{{ __('Fixed Amount') }} ({{ app_currency() }})</option>
                             </select>
                         </div>
 
                         <div class="form-group mb-3">
                             <label class="font-weight-bold">{{ __('Discount Value / Rate') }} <span class="text-danger">*</span></label>
-                            <input type="number" step="any" min="0" name="value" class="form-control" placeholder="e.g. 10 for 10% or 100 for 100 Tk" required>
+                            <input type="number" step="any" min="0" name="value" class="form-control" placeholder="e.g. 10 for 10% or 100 for 100 {{ app_currency() }}" required>
                         </div>
 
                         <div class="form-group mb-3">

@@ -133,13 +133,13 @@
                                                 <br><span class="badge badge-secondary text-white mt-1"><i class="feather icon-credit-card mr-1"></i>{{ __('Card:') }} {{ $data->card_no }}</span>
                                             @endif
                                             @if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && $data->discount_value > 0)
-                                                <br><span class="badge badge-success text-white mt-1"><i class="feather icon-percent mr-1"></i>{{ __('Special Discount:') }} {{ $data->discount_value }}{{ $data->discount_type == 'fixed' ? ' Tk' : '%' }}
+                                                <br><span class="badge badge-success text-white mt-1"><i class="feather icon-percent mr-1"></i>{{ __('Special Discount:') }} {{ $data->discount_value }}{{ $data->discount_type == 'fixed' ? ' ' . app_currency() : '%' }}
                                                 @if($data->discount_start_date || $data->discount_end_date)
                                                     <br><small>({{ $data->discount_start_date ? \Carbon\Carbon::parse($data->discount_start_date)->format('d M Y') : 'Start' }} &mdash; {{ $data->discount_end_date ? \Carbon\Carbon::parse($data->discount_end_date)->format('d M Y') : 'End' }})</small>
                                                 @endif
                                                 </span>
                                             @elseif($data->discountGroup)
-                                                <br><span class="badge badge-info text-white mt-1"><i class="feather icon-tag mr-1"></i>{{ $data->discountGroup->name }} ({{ $data->discountGroup->type == 'percentage' ? number_format($data->discountGroup->value, 0).'%' : 'Tk '.number_format($data->discountGroup->value, 0) }})</span>
+                                                <br><span class="badge badge-info text-white mt-1"><i class="feather icon-tag mr-1"></i>{{ $data->discountGroup->name }} ({{ $data->discountGroup->type == 'percentage' ? number_format($data->discountGroup->value, 0).'%' : app_currency() . ' ' . number_format($data->discountGroup->value, 0) }})</span>
                                             @endif
                                         </td>
                                         <td>{{ $data->branch?->name }}</td>
@@ -155,7 +155,7 @@
                                         <td class="font-weight-bold">
                                             <span class="badge badge-warning text-dark px-2 py-1" style="background-color: #fef08a; border: 1px solid #fde047; font-size: 12px;">
                                                 <i class="fa fa-star text-warning mr-1"></i>{{ number_format((float)$data->total_point, 0) }} pts
-                                                <br><small class="text-muted">(৳{{ number_format((float)$data->total_point * loyalty_point_rate(), 2) }})</small>
+                                                <br><small class="text-muted">({{ app_currency() }}{{ number_format((float)$data->total_point * loyalty_point_rate(), 2) }})</small>
                                             </span>
                                         </td>
                                         @endif
@@ -295,7 +295,7 @@
                                         <select class="form-control select2" name="discount_group_id" style="width: 100%" data-placeholder="{{ __('Select Discount Group') }}">
                                             <option value="">{{ __('No Discount Group') }}</option>
                                             @foreach ($discountGroups as $dg)
-                                                <option value="{{ $dg->id }}" {{ $data->discount_group_id == $dg->id ? 'selected' : '' }}>{{ $dg->name }} ({{ $dg->type == 'percentage' ? number_format($dg->value, 0).'%' : 'Tk '.number_format($dg->value, 0) }})</option>
+                                                <option value="{{ $dg->id }}" {{ $data->discount_group_id == $dg->id ? 'selected' : '' }}>{{ $dg->name }} ({{ $dg->type == 'percentage' ? number_format($dg->value, 0).'%' : app_currency() . ' ' . number_format($dg->value, 0) }})</option>
                                             @endforeach
                                         </select>
                                     </div>
@@ -310,7 +310,7 @@
                                         <label class="form-label font-weight-bold">{{ __('Discount Type') }}</label>
                                         <select class="form-control" name="discount_type">
                                             <option value="percentage" {{ ($data->discount_type ?? 'percentage') == 'percentage' ? 'selected' : '' }}>{{ __('Percentage (%)') }}</option>
-                                            <option value="fixed" {{ ($data->discount_type ?? '') == 'fixed' ? 'selected' : '' }}>{{ __('Fixed Amount (Tk)') }}</option>
+                                            <option value="fixed" {{ ($data->discount_type ?? '') == 'fixed' ? 'selected' : '' }}>{{ __('Fixed Amount') }} ({{ app_currency() }})</option>
                                         </select>
                                     </div>
                                     <div class="mb-3 col-md-3 text-left">
@@ -468,7 +468,7 @@
                                                     <tr><th>{{ __('Card No') }}</th><td>: {{ $data->card_no ?? '—' }}</td></tr>
                                                     <tr><th>{{ __('Special Discount') }}</th><td>: 
                                                         @if($data->discount_value > 0)
-                                                            <span class="text-success font-weight-bold">{{ $data->discount_value }}{{ $data->discount_type == 'fixed' ? ' Tk' : '%' }}</span>
+                                                            <span class="text-success font-weight-bold">{{ $data->discount_value }}{{ $data->discount_type == 'fixed' ? ' ' . app_currency() : '%' }}</span>
                                                             @if($data->discount_start_date || $data->discount_end_date)
                                                                 <small class="text-muted">({{ $data->discount_start_date ?? '...' }} {{ __('to') }} {{ $data->discount_end_date ?? '...' }})</small>
                                                             @endif
@@ -646,7 +646,7 @@
                     <select class="form-control select2" name="discount_group_id" style="width: 100%" data-placeholder="{{ __('Select Discount Group') }}">
                         <option value="">{{ __('No Discount Group') }}</option>
                         @foreach ($discountGroups as $dg)
-                            <option value="{{ $dg->id }}">{{ $dg->name }} ({{ $dg->type == 'percentage' ? number_format($dg->value, 0).'%' : 'Tk '.number_format($dg->value, 0) }})</option>
+                            <option value="{{ $dg->id }}">{{ $dg->name }} ({{ $dg->type == 'percentage' ? number_format($dg->value, 0).'%' : app_currency() . ' ' . number_format($dg->value, 0) }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -661,7 +661,7 @@
                     <label class="form-label font-weight-bold">{{ __('Discount Type') }}</label>
                     <select class="form-control" name="discount_type">
                         <option value="percentage">{{ __('Percentage (%)') }}</option>
-                        <option value="fixed">{{ __('Fixed Amount (Tk)') }}</option>
+                        <option value="fixed">{{ __('Fixed Amount') }} ({{ app_currency() }})</option>
                     </select>
                 </div>
                 <div class="mb-3 col-md-3 text-left">

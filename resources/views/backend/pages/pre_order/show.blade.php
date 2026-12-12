@@ -65,7 +65,7 @@
                             </div>
                             <div class="flex justify-between items-start py-2 border-b border-slate-100 dark:border-slate-700">
                                 <span class="text-xs font-semibold text-slate-500 uppercase">{{ __('Total Amount') }}</span>
-                                <span class="font-bold text-slate-900 dark:text-white text-base">TK {{ number_format($preOrder->total_amount, 2) }}</span>
+                                <span class="font-bold text-slate-900 dark:text-white text-base">{{ app_currency() }} {{ number_format($preOrder->total_amount, 2) }}</span>
                             </div>
                             @if ($preOrder->note)
                             <div class="py-2">
@@ -142,10 +142,10 @@
                                                 </span>
                                             </td>
                                             <td class="py-3 px-4 text-end font-semibold text-slate-600 dark:text-slate-300">
-                                                TK {{ number_format($item->unit_price, 2) }}
+                                                {{ app_currency() }} {{ number_format($item->unit_price, 2) }}
                                             </td>
                                             <td class="py-3 px-4 text-end font-bold text-slate-900 dark:text-white">
-                                                TK {{ number_format($item->subtotal, 2) }}
+                                                {{ app_currency() }} {{ number_format($item->subtotal, 2) }}
                                             </td>
                                         </tr>
                                     @endforeach
@@ -156,7 +156,7 @@
                                             {{ __('Grand Total') }}
                                         </td>
                                         <td class="py-3 px-4 text-end font-bold text-orange-500 text-base">
-                                            TK {{ number_format($preOrder->total_amount, 2) }}
+                                            {{ app_currency() }} {{ number_format($preOrder->total_amount, 2) }}
                                         </td>
                                     </tr>
                                 </tfoot>

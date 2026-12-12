@@ -61,7 +61,7 @@
                                         <td>
                                             <span class="badge badge-danger px-2 py-1">{{ $diff }} {{ __('days overdue') }}</span>
                                         </td>
-                                        <td class="text-danger font-weight-bold">TK {{ number_format($sched->amount, 2) }}</td>
+                                        <td class="text-danger font-weight-bold">{{ app_currency() }} {{ number_format($sched->amount, 2) }}</td>
                                         <td>
                                             <button type="button" class="btn btn-sm btn-success collect-btn" 
                                                     data-id="{{ $sched->id }}" 
@@ -113,7 +113,7 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="paid_amount">{{ __('Payment Amount (TK)') }} <span class="text-danger">*</span></label>
+                            <label for="paid_amount">{{ __('Payment Amount') }} ({{ app_currency() }}) <span class="text-danger">*</span></label>
                             <input type="number" step="any" name="paid_amount" id="paid_amount" class="form-control" min="0.01" required>
                         </div>
                         <div class="form-group">

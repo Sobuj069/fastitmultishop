@@ -65,7 +65,7 @@ class LoyaltySettingController extends Controller
 
         Cache::forget('business_settings');
 
-        logActivity('Update Loyalty Settings', "Customer Reward settings updated: Spend {$request->loyalty_spend_per_point} Tk = {$request->loyalty_point_per_spend} pt, 1 pt = {$request->loyalty_point_rate} Tk");
+        logActivity('Update Loyalty Settings', "Customer Reward settings updated: Spend {$request->loyalty_spend_per_point} " . app_currency() . " = {$request->loyalty_point_per_spend} pt, 1 pt = {$request->loyalty_point_rate} " . app_currency());
 
         session()->flash('success', __('Customer Loyalty & Reward rules updated successfully!'));
         return redirect()->back();

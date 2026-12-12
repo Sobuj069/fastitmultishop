@@ -3557,7 +3557,7 @@
                                                             data-date-discount-end="{{ $customer->discount_end_date ?? '' }}"
                                                             data-card-no="{{ $customer->card_no ?? '' }}"
                                                             @endif>
-                                                            {{ env('APP_COMPACT_CUSTOMER') == 'yes' ? $customer->phone : ($customer->name . ' - ' . $customer->phone) }}@if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && !empty($customer->card_no)) [Card: {{ $customer->card_no }}]@endif @if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && $customer->discount_value > 0)(Special Discount: {{ $customer->discount_value }}{{ ($customer->discount_type ?? 'percentage') == 'fixed' ? ' Tk' : '%' }})@elseif(env('APP_DISCOUNT_GROUP') == 'yes' && $customer->discountGroup)(Discount: {{ $customer->discountGroup->type == 'percentage' ? number_format($customer->discountGroup->value, 0).'%' : 'Tk '.number_format($customer->discountGroup->value, 0) }})@endif
+                                                            {{ env('APP_COMPACT_CUSTOMER') == 'yes' ? $customer->phone : ($customer->name . ' - ' . $customer->phone) }}@if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && !empty($customer->card_no)) [Card: {{ $customer->card_no }}]@endif @if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && $customer->discount_value > 0)(Special Discount: {{ $customer->discount_value }}{{ ($customer->discount_type ?? 'percentage') == 'fixed' ? ' ' . app_currency() : '%' }})@elseif(env('APP_DISCOUNT_GROUP') == 'yes' && $customer->discountGroup)(Discount: {{ $customer->discountGroup->type == 'percentage' ? number_format($customer->discountGroup->value, 0).'%' : app_currency() . ' ' . number_format($customer->discountGroup->value, 0) }})@endif
                                                         </option>
                                                     @endforeach
                                                 </select>
@@ -3739,7 +3739,7 @@
                                             <!-- PAY WITH POINTS -->
                                             <div class="checkout-col" id="pay_point_col" style="display: none;">
                                                 <label style="color: #ea580c; font-weight: 700;">
-                                                    <i class="fa fa-star text-warning"></i>  {{ __('POINTS (1pt=৳' . loyalty_point_rate() . ')') }} 
+                                                    <i class="fa fa-star text-warning"></i>  {{ __('POINTS') }} (1pt={{ app_currency() }}{{ loyalty_point_rate() }}) 
                                                 </label>
                                                 <div class="input-group">
                                                     <input type="number" step="1" min="0" class="form-control pay_point" name="pay_point" value="0" placeholder="0 pts" style="border-color: #f97316; font-weight: bold; color: #ea580c;">
@@ -3750,7 +3750,7 @@
                                                     </div>
                                                 </div>
                                                 <small class="form-text" id="point_discount_text" style="font-size: 11px; font-weight: 600; color: #16a34a;">
-                                                    Discount: ৳0.00
+                                                    Discount: {{ app_currency() }}0.00
                                                 </small>
                                             </div>
                                             @else
@@ -4211,7 +4211,7 @@
                     <select name="discount_group_id" class="form-control">
                         <option value="">{{ __('Select Discount Group') }}</option>
                         @foreach ($discountGroups as $dg)
-                            <option value="{{ $dg->id }}">{{ $dg->name }} ({{ $dg->type == 'percentage' ? number_format($dg->value, 0).'%' : 'Tk '.number_format($dg->value, 0) }})</option>
+                            <option value="{{ $dg->id }}">{{ $dg->name }} ({{ $dg->type == 'percentage' ? number_format($dg->value, 0).'%' : app_currency() . ' ' . number_format($dg->value, 0) }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -4222,7 +4222,7 @@
                     <label class="font-weight-bold">{{ __('Discount Type') }}</label>
                     <select name="discount_type" class="form-control">
                         <option value="percentage">{{ __('Percentage (%)') }}</option>
-                        <option value="fixed">{{ __('Fixed Amount (Tk)') }}</option>
+                        <option value="fixed">{{ __('Fixed Amount') }} ({{ app_currency() }})</option>
                     </select>
                 </div>
                 <x-input label="{{ __('Discount Amount/Rate') }}" type="number" step="any" min="0" name="discount_value" value="0" placeholder="{{ __('e.g. 10') }}" md="3" />
@@ -4555,12 +4555,12 @@
                                 let dg = res.customer.discount_group || {};
                                 let dgType = dg.type || '';
                                 let dgVal = dg.value || '';
-                                let dgText = (isDg && dg.name) ? ' (Discount: ' + (dgType === 'percentage' ? parseInt(dgVal) + '%' : 'Tk ' + parseInt(dgVal)) + ')' : '';
+                                let dgText = (isDg && dg.name) ? ' (Discount: ' + (dgType === 'percentage' ? parseInt(dgVal) + '%' : @json(app_currency()) + ' ' + parseInt(dgVal)) + ')' : '';
 
                                 let cardText = (isDateDiscount && res.customer.card_no) ? ' [Card: ' + res.customer.card_no + ']' : '';
                                 let discText = '';
                                 if (isDateDiscount && parseFloat(res.customer.discount_value) > 0) {
-                                    discText = ' (Special Discount: ' + res.customer.discount_value + (res.customer.discount_type === 'fixed' ? ' Tk' : '%') + ')';
+                                    discText = ' (Special Discount: ' + res.customer.discount_value + (res.customer.discount_type === 'fixed' ? ' ' + @json(app_currency()) : '%') + ')';
                                 } else if (dgText) {
                                     discText = dgText;
                                 }
@@ -4658,7 +4658,7 @@
                             $('.total_point').text(totalPoint);
                             $('#customer_available_points').text(totalPoint);
                             $('#customer_points_val').text(pointValue);
-                            $('.chp-points').html(totalPoint + ' pts (<span style="color:#059669;font-weight:700;">৳' + pointValue + '</span>)');
+                            $('.chp-points').html(totalPoint + ' pts (<span style="color:#059669;font-weight:700;">' + @json(app_currency()) + pointValue + '</span>)');
 
                             if (totalPoint > 0) {
                                 $('#pay_point_col').slideDown(150);
@@ -4666,7 +4666,7 @@
                             } else {
                                 $('#pay_point_col').slideUp(150);
                                 $('.pay_point').val(0);
-                                $('#point_discount_text').html('Discount: ৳0.00');
+                                $('#point_discount_text').html('Discount: ' + @json(app_currency()) + '0.00');
                             }
                             updateInlineAmounts();
                         }
@@ -4678,7 +4678,7 @@
                     $('#customer_points_val').text('0.00');
                     $('#pay_point_col').slideUp(150);
                     $('.pay_point').val(0);
-                    $('#point_discount_text').html('Discount: ৳0.00');
+                    $('#point_discount_text').html('Discount: ' + @json(app_currency()) + '0.00');
                     updateInlineAmounts();
                 }
             }
@@ -7878,7 +7878,7 @@
                                     <td><span class="badge badge-secondary mr-1">${hold.hold_no || 'HOLD'}</span><br><small class="text-muted">${formattedDate}</small></td>
                                     <td><b>${hold.customer_name || 'N/A'}</b></td>
                                     <td><span class="badge badge-info">${hold.total_items} items</span></td>
-                                    <td class="font-weight-bold text-success">৳ ${formattedTotal}</td>
+                                    <td class="font-weight-bold text-success">{{ app_currency() }} ${formattedTotal}</td>
                                     <td>
                                         <button type="button" class="btn btn-sm btn-primary apply-hold-db mr-1" data-id="${hold.id}" title="{{ __('Recall / Apply to Cart') }}">
                                             <i class="fa fa-check mr-1"></i> {{ __('Apply') }}
@@ -7907,7 +7907,7 @@
                                 <td>${hold.date || 'Offline'}</td>
                                 <td>${hold.customer_name || 'N/A'}</td>
                                 <td>${itemCount}</td>
-                                <td>৳ ${(parseFloat(hold.total_amount || hold.total) || 0).toFixed(2)}</td>
+                                <td>{{ app_currency() }} ${(parseFloat(hold.total_amount || hold.total) || 0).toFixed(2)}</td>
                                 <td>
                                     <button type="button" class="btn btn-sm btn-primary apply-hold-local mr-1" data-index="${index}" title="{{ __('Apply') }}"><i class="fa fa-check"></i></button>
                                     <button type="button" class="btn btn-sm btn-danger delete-hold-local" data-index="${index}" title="{{ __('Delete') }}"><i class="fa fa-trash"></i></button>
@@ -8195,7 +8195,7 @@
                             <td><span class="badge badge-warning">${s.unique_id}</span><br><small class="text-muted">${s.date}</small></td>
                             <td><b>${s.customer_name || 'N/A'}</b></td>
                             <td><span class="badge badge-info">${itemCount} items</span></td>
-                            <td class="font-weight-bold text-success">৳ ${totalAmt}</td>
+                            <td class="font-weight-bold text-success">{{ app_currency() }} ${totalAmt}</td>
                             <td>
                                 <button type="button" class="btn btn-sm btn-primary apply-offline mr-1" data-index="${idx}">
                                     <i class="fa fa-cloud-upload mr-1"></i> {{ __('Sync') }}
@@ -8468,9 +8468,9 @@
             var pointTkValue = Math.min(payableAmount, payPoint * pointRate);
 
             if (payPoint > 0) {
-                $('#point_discount_text').html('Discount: <strong>৳' + pointTkValue.toFixed(2) + '</strong> (' + payPoint + ' pts)');
+                $('#point_discount_text').html('Discount: <strong>' + @json(app_currency()) + pointTkValue.toFixed(2) + '</strong> (' + payPoint + ' pts)');
             } else {
-                $('#point_discount_text').html('Discount: ৳0.00');
+                $('#point_discount_text').html('Discount: ' + @json(app_currency()) + '0.00');
             }
 
             var payAmount    = parseFloat($('.pay_amount').val()) || 0;

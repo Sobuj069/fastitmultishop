@@ -218,7 +218,7 @@
                                                                 class="float-left">{{ __('Delivery Charge') }} </strong> </th>
                                                         <td class="w-40 text-right"><strong> <span
                                                                     class="delivery_charge">0.00</span>
-                                                                TK</strong></td>
+                                                                {{ app_currency() }}</strong></td>
                                                     </tr>
                                                 @endif
                                                 <tr>

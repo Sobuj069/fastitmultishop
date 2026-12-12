@@ -5500,7 +5500,7 @@
                         let outOfStock = (p.stock_qty <= 0) ? " (Out of Stock)" : "";
                         return {
                             id: p.id,
-                            label: p.name + " (" + p.selling_price + " BDT) - " + p.barcode + outOfStock,
+                            label: p.name + " (" + p.selling_price + " " + @json(app_currency()) + ") - " + p.barcode + outOfStock,
                             value: p.name + " " + p.barcode + outOfStock,
                             price: p.selling_price,
                             stock_qty: p.stock_qty,

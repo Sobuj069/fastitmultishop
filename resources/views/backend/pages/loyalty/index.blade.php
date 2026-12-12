@@ -105,7 +105,7 @@
                                     </div>
                                     <input type="number" step="any" min="1" class="form-control font-weight-bold" id="loyalty_spend_per_point" name="loyalty_spend_per_point" value="{{ old('loyalty_spend_per_point', $spendPerPoint) }}" required>
                                 </div>
-                                <small class="form-text text-muted">{{ __('Amount in Taka a customer must purchase (e.g., 100).') }}</small>
+                                <small class="form-text text-muted">{{ __('Amount in') }} {{ app_currency() }} {{ __('a customer must purchase (e.g., 100).') }}</small>
                             </div>
 
                             <div class="form-group mb-4">
@@ -156,7 +156,7 @@
                                     </div>
                                     <input type="number" step="any" min="0.01" class="form-control font-weight-bold" id="loyalty_point_rate" name="loyalty_point_rate" value="{{ old('loyalty_point_rate', $pointRate) }}" required>
                                 </div>
-                                <small class="form-text text-muted">{{ __('Discount value in Taka for 1 point redeemed (e.g., 0.75 or 1.00).') }}</small>
+                                <small class="form-text text-muted">{{ __('Discount value in') }} {{ app_currency() }} {{ __('for 1 point redeemed (e.g., 0.75 or 1.00).') }}</small>
                             </div>
 
                             <div class="form-group mb-4">

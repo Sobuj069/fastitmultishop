@@ -162,10 +162,11 @@
                     success: function(response) {
                         // Handle the response (update the UI dynamically if needed)
                         // console.log('Filter applied:', response);
-                        $('#saleAmount').text('৳ ' + Number(response.sale || 0).toLocaleString());
-                        $('#purchaseAmount').text('৳ ' + Number(response.purchase || 0).toLocaleString());
-                        $('#expenseAmount').text('৳ ' + Number(response.expense || 0).toLocaleString());
-                        $('#profitAmount').text('৳ ' + Number(response.profit || 0).toLocaleString());
+                        var appCur = @json(app_currency());
+                        $('#saleAmount').text(appCur + ' ' + Number(response.sale || 0).toLocaleString());
+                        $('#purchaseAmount').text(appCur + ' ' + Number(response.purchase || 0).toLocaleString());
+                        $('#expenseAmount').text(appCur + ' ' + Number(response.expense || 0).toLocaleString());
+                        $('#profitAmount').text(appCur + ' ' + Number(response.profit || 0).toLocaleString());
                     },
                     error: function(xhr) {
                         console.log('Error:', xhr);

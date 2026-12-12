@@ -420,10 +420,10 @@
                     <tr style="font-weight: 900; background-color: #e2e8f0; font-size: 14px;">
                         <td colspan="{{ $hideCostProfit ? '7' : '9' }}" class="text-center" style="padding: 10px; font-weight: 900;">
                             {{ __('Net Sale Amount (Gross Sale - Return - Total Discount):') }} 
-                            <span style="font-size: 16px; margin-left: 5px;">Tk {{ number_format($grandTotalNetSale ?? ($grandTotalSaleAmount - ($grandTotalReturnAmount ?? 0) - ($grandTotalDiscount ?? 0)), 2) }}</span>
+                            <span style="font-size: 16px; margin-left: 5px;">{{ app_currency() }} {{ number_format($grandTotalNetSale ?? ($grandTotalSaleAmount - ($grandTotalReturnAmount ?? 0) - ($grandTotalDiscount ?? 0)), 2) }}</span>
                             @if(($grandTotalDiscount ?? 0) > 0 || ($grandTotalReturnAmount ?? 0) > 0)
                                 <div style="font-size: 12px; font-weight: 700; color: #475569; margin-top: 3px;">
-                                    (Tk {{ number_format($grandTotalSaleAmount, 2) }} - Tk {{ number_format($grandTotalReturnAmount ?? 0, 2) }} - Tk {{ number_format($grandTotalDiscount ?? 0, 2) }})
+                                    ({{ app_currency() }} {{ number_format($grandTotalSaleAmount, 2) }} - {{ app_currency() }} {{ number_format($grandTotalReturnAmount ?? 0, 2) }} - {{ app_currency() }} {{ number_format($grandTotalDiscount ?? 0, 2) }})
                                 </div>
                             @endif
                         </td>

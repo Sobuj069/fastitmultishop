@@ -364,7 +364,7 @@
                                                              data-date-discount-end="{{ $customer->discount_end_date ?? '' }}"
                                                              data-card-no="{{ $customer->card_no ?? '' }}"
                                                              @endif>
-                                                             {{ $customer->name }} - {{ $customer->phone }}@if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && !empty($customer->card_no)) [Card: {{ $customer->card_no }}]@endif @if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && $customer->discount_value > 0)(Special Discount: {{ $customer->discount_value }}{{ ($customer->discount_type ?? 'percentage') == 'fixed' ? ' Tk' : '%' }})@elseif(env('APP_DISCOUNT_GROUP') == 'yes' && $customer->discountGroup)(Discount: {{ $customer->discountGroup->type == 'percentage' ? number_format($customer->discountGroup->value, 0).'%' : 'Tk '.number_format($customer->discountGroup->value, 0) }})@endif
+                                                             {{ $customer->name }} - {{ $customer->phone }}@if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && !empty($customer->card_no)) [Card: {{ $customer->card_no }}]@endif @if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && $customer->discount_value > 0)(Special Discount: {{ $customer->discount_value }}{{ ($customer->discount_type ?? 'percentage') == 'fixed' ? ' ' . app_currency() : '%' }})@elseif(env('APP_DISCOUNT_GROUP') == 'yes' && $customer->discountGroup)(Discount: {{ $customer->discountGroup->type == 'percentage' ? number_format($customer->discountGroup->value, 0).'%' : app_currency() . ' ' . number_format($customer->discountGroup->value, 0) }})@endif
                                                          </option>
                                                      @endforeach
                                                 </select>
@@ -629,7 +629,7 @@
                                                         data-date-discount-end="{{ $customer->discount_end_date ?? '' }}"
                                                         data-card-no="{{ $customer->card_no ?? '' }}"
                                                         @endif>
-                                                        {{ $customer->name }} - {{ $customer->phone }}@if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && !empty($customer->card_no)) [Card: {{ $customer->card_no }}]@endif @if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && $customer->discount_value > 0)(Special Discount: {{ $customer->discount_value }}{{ ($customer->discount_type ?? 'percentage') == 'fixed' ? ' Tk' : '%' }})@elseif(env('APP_DISCOUNT_GROUP') == 'yes' && $customer->discountGroup)(Discount: {{ $customer->discountGroup->type == 'percentage' ? number_format($customer->discountGroup->value, 0).'%' : 'Tk '.number_format($customer->discountGroup->value, 0) }})@endif
+                                                        {{ $customer->name }} - {{ $customer->phone }}@if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && !empty($customer->card_no)) [Card: {{ $customer->card_no }}]@endif @if(env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' && $customer->discount_value > 0)(Special Discount: {{ $customer->discount_value }}{{ ($customer->discount_type ?? 'percentage') == 'fixed' ? ' ' . app_currency() : '%' }})@elseif(env('APP_DISCOUNT_GROUP') == 'yes' && $customer->discountGroup)(Discount: {{ $customer->discountGroup->type == 'percentage' ? number_format($customer->discountGroup->value, 0).'%' : app_currency() . ' ' . number_format($customer->discountGroup->value, 0) }})@endif
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -880,7 +880,7 @@
                 <select name="discount_group_id" class="form-control">
                     <option value="">{{ __('No Discount Group') }}</option>
                     @foreach ($discountGroups as $dg)
-                        <option value="{{ $dg->id }}">{{ $dg->name }} ({{ $dg->type == 'percentage' ? number_format($dg->value, 0).'%' : 'Tk '.number_format($dg->value, 0) }})</option>
+                        <option value="{{ $dg->id }}">{{ $dg->name }} ({{ $dg->type == 'percentage' ? number_format($dg->value, 0).'%' : app_currency() . ' ' . number_format($dg->value, 0) }})</option>
                     @endforeach
                 </select>
             </div>
@@ -891,7 +891,7 @@
                 <label class="font-weight-bold">{{ __('Discount Type') }}</label>
                 <select name="discount_type" class="form-control">
                     <option value="percentage">{{ __('Percentage (%)') }}</option>
-                    <option value="fixed">{{ __('Fixed Amount (Tk)') }}</option>
+                    <option value="fixed">{{ __('Fixed Amount') }} ({{ app_currency() }})</option>
                 </select>
             </div>
             <x-input label="{{ __('Discount Amount/Rate') }}" type="number" step="any" min="0" name="discount_value" value="0" placeholder="{{ __('e.g. 10') }}" md="3" />
@@ -969,12 +969,12 @@
                             var isDateDiscount = "{{ env('APP_CUSTOMER_DATE_DISCOUNT') == 'yes' }}";
                             var isDg = "{{ env('APP_DISCOUNT_GROUP') == 'yes' }}";
                             var dg = c.discount_group || {};
-                            var dgText = (isDg && dg.name) ? ' (Discount: ' + (dg.type === 'percentage' ? parseInt(dg.value) + '%' : 'Tk ' + parseInt(dg.value)) + ')' : '';
+                            var dgText = (isDg && dg.name) ? ' (Discount: ' + (dg.type === 'percentage' ? parseInt(dg.value) + '%' : @json(app_currency()) + ' ' + parseInt(dg.value)) + ')' : '';
 
                             var cardText = (isDateDiscount && c.card_no) ? ' [Card: ' + c.card_no + ']' : '';
                             var discText = '';
                             if (isDateDiscount && parseFloat(c.discount_value) > 0) {
-                                discText = ' (Special Discount: ' + c.discount_value + (c.discount_type === 'fixed' ? ' Tk' : '%') + ')';
+                                discText = ' (Special Discount: ' + c.discount_value + (c.discount_type === 'fixed' ? ' ' + @json(app_currency()) : '%') + ')';
                             } else if (dgText) {
                                 discText = dgText;
                             }

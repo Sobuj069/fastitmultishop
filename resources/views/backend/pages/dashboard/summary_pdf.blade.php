@@ -175,26 +175,26 @@
                     <div class="stat-lbl">Total Sold Qty</div>
                 </td>
                 <td style="width: {{ $hideCostProfit ? '25%' : '20%' }};">
-                    <div class="stat-val">Tk {{ number_format($grandTotalSaleAmount, 2) }}</div>
+                    <div class="stat-val">{{ app_currency() }} {{ number_format($grandTotalSaleAmount, 2) }}</div>
                     <div class="stat-lbl">Gross Sale</div>
                 </td>
                 <td style="width: {{ $hideCostProfit ? '25%' : '20%' }};">
-                    <div class="stat-val">Tk {{ number_format($grandTotalReturnAmount ?? 0, 2) }}</div>
+                    <div class="stat-val">{{ app_currency() }} {{ number_format($grandTotalReturnAmount ?? 0, 2) }}</div>
                     <div class="stat-lbl">Return Amount</div>
                 </td>
                 <td style="width: {{ $hideCostProfit ? '25%' : '20%' }}; background-color: #f8fafc;">
-                    <div class="stat-val" style="color: #000;">Tk {{ number_format($grandTotalNetSale ?? ($grandTotalSaleAmount - ($grandTotalReturnAmount ?? 0) - ($grandTotalDiscount ?? 0)), 2) }}</div>
+                    <div class="stat-val" style="color: #000;">{{ app_currency() }} {{ number_format($grandTotalNetSale ?? ($grandTotalSaleAmount - ($grandTotalReturnAmount ?? 0) - ($grandTotalDiscount ?? 0)), 2) }}</div>
                     <div class="stat-lbl" style="font-weight: bold; color: #000;">Net Sale Amount</div>
                 </td>
                 <td style="width: {{ $hideCostProfit ? '25%' : '20%' }};">
-                    <div class="stat-val">Tk {{ number_format($grandTotalDiscount ?? 0, 2) }}</div>
+                    <div class="stat-val">{{ app_currency() }} {{ number_format($grandTotalDiscount ?? 0, 2) }}</div>
                     <div class="stat-lbl">Total Discount</div>
                 </td>
             </tr>
             @if(!$hideCostProfit)
             <tr>
                 <td colspan="5" style="padding: 6px; background-color: #f1f5f9; text-align: center;">
-                    <span style="font-size: 11px; font-weight: bold;">Total Net Profit: Tk {{ number_format($grandTotalProfit, 2) }}</span>
+                    <span style="font-size: 11px; font-weight: bold;">Total Net Profit: {{ app_currency() }} {{ number_format($grandTotalProfit, 2) }}</span>
                 </td>
             </tr>
             @endif
@@ -226,13 +226,13 @@
                         <div style="font-size: 8px; color: #444;">Code: {{ $item['code'] }}</div>
                     </td>
                     <td class="text-center text-bold">{{ number_format($item['total_qty'], 2) }}</td>
-                    <td class="text-right text-bold">Tk {{ number_format($item['total_sale'], 2) }}</td>
+                    <td class="text-right text-bold">{{ app_currency() }} {{ number_format($item['total_sale'], 2) }}</td>
                     <td class="text-center text-bold">{{ number_format($item['return_qty'], 2) }}</td>
-                    <td class="text-right text-bold">Tk {{ number_format($item['return_amount'], 2) }}</td>
-                    <td class="text-right text-bold">Tk {{ number_format($item['discount'] ?? 0, 2) }}</td>
+                    <td class="text-right text-bold">{{ app_currency() }} {{ number_format($item['return_amount'], 2) }}</td>
+                    <td class="text-right text-bold">{{ app_currency() }} {{ number_format($item['discount'] ?? 0, 2) }}</td>
                     @if(!$hideCostProfit)
-                    <td class="text-right text-bold">Tk {{ number_format($item['total_cost'], 2) }}</td>
-                    <td class="text-right text-bold">Tk {{ number_format($item['total_profit'], 2) }}</td>
+                    <td class="text-right text-bold">{{ app_currency() }} {{ number_format($item['total_cost'], 2) }}</td>
+                    <td class="text-right text-bold">{{ app_currency() }} {{ number_format($item['total_profit'], 2) }}</td>
                     @endif
                 </tr>
                 @empty
@@ -246,21 +246,21 @@
                 <tr style="font-weight: bold; background-color: #f1f5f9;">
                     <td colspan="2" class="text-right">Grand Total:</td>
                     <td class="text-center">{{ number_format($grandTotalQty, 2) }}</td>
-                    <td class="text-right">Tk {{ number_format($grandTotalSaleAmount, 2) }}</td>
+                    <td class="text-right">{{ app_currency() }} {{ number_format($grandTotalSaleAmount, 2) }}</td>
                     <td class="text-center">{{ number_format($grandTotalReturnQty, 2) }}</td>
-                    <td class="text-right">Tk {{ number_format($grandTotalReturnAmount, 2) }}</td>
-                    <td class="text-right">Tk {{ number_format($grandTotalProductDiscount ?? 0, 2) }}</td>
+                    <td class="text-right">{{ app_currency() }} {{ number_format($grandTotalReturnAmount, 2) }}</td>
+                    <td class="text-right">{{ app_currency() }} {{ number_format($grandTotalProductDiscount ?? 0, 2) }}</td>
                     @if(!$hideCostProfit)
-                    <td class="text-right">Tk {{ number_format($grandTotalCostAmount, 2) }}</td>
-                    <td class="text-right">Tk {{ number_format($grandTotalProfit, 2) }}</td>
+                    <td class="text-right">{{ app_currency() }} {{ number_format($grandTotalCostAmount, 2) }}</td>
+                    <td class="text-right">{{ app_currency() }} {{ number_format($grandTotalProfit, 2) }}</td>
                     @endif
                 </tr>
                 <tr style="font-weight: bold; background-color: #e2e8f0;">
                     <td colspan="{{ $hideCostProfit ? '7' : '9' }}" class="text-center" style="padding: 6px;">
-                        Net Sale Amount (Gross Sale - Return - Total Discount): Tk {{ number_format($grandTotalNetSale ?? ($grandTotalSaleAmount - ($grandTotalReturnAmount ?? 0) - ($grandTotalDiscount ?? 0)), 2) }}
+                        Net Sale Amount (Gross Sale - Return - Total Discount): {{ app_currency() }} {{ number_format($grandTotalNetSale ?? ($grandTotalSaleAmount - ($grandTotalReturnAmount ?? 0) - ($grandTotalDiscount ?? 0)), 2) }}
                         @if(($grandTotalDiscount ?? 0) > 0 || ($grandTotalReturnAmount ?? 0) > 0)
                             <div style="font-size: 9px; font-weight: normal; color: #444; margin-top: 2px;">
-                                (Tk {{ number_format($grandTotalSaleAmount, 2) }} - Tk {{ number_format($grandTotalReturnAmount ?? 0, 2) }} - Tk {{ number_format($grandTotalDiscount ?? 0, 2) }})
+                                ({{ app_currency() }} {{ number_format($grandTotalSaleAmount, 2) }} - {{ app_currency() }} {{ number_format($grandTotalReturnAmount ?? 0, 2) }} - {{ app_currency() }} {{ number_format($grandTotalDiscount ?? 0, 2) }})
                             </div>
                         @endif
                     </td>

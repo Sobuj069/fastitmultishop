@@ -337,7 +337,7 @@
         $shopEmail   = $branch ? $branch->email        : (get_setting('com_email')   ?: 'fastit.com.bd@gmail.com');
         $shopLogo    = ($branch && !empty($branch->logo)) ? asset('uploads/logo/'.$branch->logo) : (!empty(get_setting('system_logo')) ? url('uploads/logo/'.get_setting('system_logo')) : url('backend/images/fastLogo.jpeg'));
 
-        $currency = get_setting('com_currency') ?: 'Tk.';
+        $currency = app_currency();
     @endphp
 
     <div class="invoice-contentbar">
@@ -546,7 +546,7 @@
                                         @if($usedPts > 0)
                                         <tr>
                                             <td style="padding: 2px 0; border: none; text-transform: none;">Points Used (Redeemed):</td>
-                                            <td style="padding: 2px 0; text-align: right; font-weight: bold; color: #dc2626; border: none;">-{{ number_format($usedPts, 0) }} pts (৳{{ number_format($usedTk, 2) }})</td>
+                                            <td style="padding: 2px 0; text-align: right; font-weight: bold; color: #dc2626; border: none;">-{{ number_format($usedPts, 0) }} pts ({{ app_currency() }}{{ number_format($usedTk, 2) }})</td>
                                         </tr>
                                         @endif
                                         @if($earnedPts > 0)
@@ -557,7 +557,7 @@
                                         @endif
                                         <tr style="border-top: 1px dotted #cbd5e1;">
                                             <td style="padding: 3px 0 0 0; font-weight: bold; border: none; text-transform: none;">Remaining Points Balance:</td>
-                                            <td style="padding: 3px 0 0 0; text-align: right; font-weight: bold; color: #2563eb; border: none;">{{ number_format($remPts, 0) }} pts (৳{{ number_format($remTk, 2) }})</td>
+                                            <td style="padding: 3px 0 0 0; text-align: right; font-weight: bold; color: #2563eb; border: none;">{{ number_format($remPts, 0) }} pts ({{ app_currency() }}{{ number_format($remTk, 2) }})</td>
                                         </tr>
                                     </table>
                                 </div>
@@ -636,19 +636,19 @@
                                     <td style="padding: 4px 0; font-weight: bold; width: 25%;">Agreement Status:</td>
                                     <td style="padding: 4px 0; width: 25%;">{{ strtoupper($invoice->installment->status) }}</td>
                                     <td style="padding: 4px 0; font-weight: bold; width: 25%;">Advance Pay:</td>
-                                    <td style="padding: 4px 0; width: 25%;">Tk {{ number_format($invoice->installment->advance_pay, 2) }}</td>
+                                    <td style="padding: 4px 0; width: 25%;">{{ app_currency() }} {{ number_format($invoice->installment->advance_pay, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td style="padding: 4px 0; font-weight: bold;">Principal Remaining:</td>
-                                    <td>Tk {{ number_format($invoice->installment->remaining_amount, 2) }}</td>
+                                    <td>{{ app_currency() }} {{ number_format($invoice->installment->remaining_amount, 2) }}</td>
                                     <td style="padding: 4px 0; font-weight: bold;">Interest:</td>
-                                    <td>{{ $invoice->installment->interest_percentage }}% (Tk {{ number_format($invoice->installment->interest_amount, 2) }})</td>
+                                    <td>{{ $invoice->installment->interest_percentage }}% ({{ app_currency() }} {{ number_format($invoice->installment->interest_amount, 2) }})</td>
                                 </tr>
                                 <tr>
                                     <td style="padding: 4px 0; font-weight: bold;">Total with Interest:</td>
-                                    <td style="color: red; font-weight: bold;">Tk {{ number_format($invoice->installment->total_with_interest, 2) }}</td>
+                                    <td style="color: red; font-weight: bold;">{{ app_currency() }} {{ number_format($invoice->installment->total_with_interest, 2) }}</td>
                                     <td style="padding: 4px 0; font-weight: bold;">Per Installment:</td>
-                                    <td style="color: blue; font-weight: bold;">Tk {{ number_format($invoice->installment->per_installment_amount, 2) }}</td>
+                                    <td style="color: blue; font-weight: bold;">{{ app_currency() }} {{ number_format($invoice->installment->per_installment_amount, 2) }}</td>
                                 </tr>
                                 <tr>
                                     <td style="padding: 4px 0; font-weight: bold;">Installments Count:</td>
@@ -675,8 +675,8 @@
                                         <tr>
                                             <td style="border: 1px solid #000; padding: 6px; font-weight: bold;">#{{ $sched->installment_no }}</td>
                                             <td style="border: 1px solid #000; padding: 6px;">{{ $sched->due_date }}</td>
-                                            <td style="border: 1px solid #000; padding: 6px;">Tk {{ number_format($sched->amount, 2) }}</td>
-                                            <td style="border: 1px solid #000; padding: 6px;">{{ $sched->status == 'paid' ? 'Tk '.number_format($sched->paid_amount, 2) : '-' }}</td>
+                                            <td style="border: 1px solid #000; padding: 6px;">{{ app_currency() }} {{ number_format($sched->amount, 2) }}</td>
+                                            <td style="border: 1px solid #000; padding: 6px;">{{ $sched->status == 'paid' ? app_currency() . ' ' . number_format($sched->paid_amount, 2) : '-' }}</td>
                                             <td style="border: 1px solid #000; padding: 6px;">{{ $sched->paid_date ?? '-' }}</td>
                                             <td style="border: 1px solid #000; padding: 6px; font-weight: bold;">{{ strtoupper($sched->status) }}</td>
                                         </tr>

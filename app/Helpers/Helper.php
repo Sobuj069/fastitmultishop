@@ -234,8 +234,30 @@ if (!function_exists('get_setting')) {
         });
 
         $setting = $settings->where('type', $key)->first();
+        $value = $setting?->value ?? "";
 
-        return $setting?->value ?? "";
+        if ($key === 'com_currency' || $key === 'currency') {
+            $val = trim((string) $value);
+            if ($val === '' && $key === 'currency') {
+                $comSetting = $settings->where('type', 'com_currency')->first();
+                $val = trim((string) ($comSetting?->value ?? ''));
+            }
+            if ($val === '') {
+                $envCur = trim((string) env('APP_CURRENCY', ''));
+                return $envCur !== '' ? $envCur : '৳';
+            }
+            return $val;
+        }
+
+        return $value;
+    }
+}
+
+if (!function_exists('app_currency')) {
+    function app_currency(): string
+    {
+        $val = trim((string) get_setting('com_currency'));
+        return $val !== '' ? $val : '৳';
     }
 }
 

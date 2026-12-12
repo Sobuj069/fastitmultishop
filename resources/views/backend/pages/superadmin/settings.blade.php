@@ -27,6 +27,28 @@
                     {{-- DEFAULT_LANGUAGE --}}
                     @php
                         $currentLang = $envSettings['APP_DEFAULT_LANG'] ?? env('APP_DEFAULT_LANG', (function_exists('get_setting') ? get_setting('default_language') : null) ?: 'en');
+                        $currentCurrency = trim((string) (get_setting('com_currency') ?: ($envSettings['APP_CURRENCY'] ?? env('APP_CURRENCY', '৳'))));
+                        $currencyPresets = [
+                            '৳'   => '৳ — Bangladeshi Taka (Symbol)',
+                            'TK'  => 'TK — Bangladeshi Taka (TK)',
+                            'BDT' => 'BDT — Bangladeshi Taka (BDT)',
+                            '$'   => '$ — US Dollar ($)',
+                            'USD' => 'USD — US Dollar (USD)',
+                            'RM'  => 'RM — Malaysian Ringgit (RM)',
+                            '€'   => '€ — Euro (€)',
+                            '£'   => '£ — British Pound (£)',
+                            '₹'   => '₹ — Indian Rupee (₹)',
+                            'SAR' => 'SAR — Saudi Riyal (SAR)',
+                            'AED' => 'AED — UAE Dirham (AED)',
+                            'QAR' => 'QAR — Qatari Riyal (QAR)',
+                            'KWD' => 'KWD — Kuwaiti Dinar (KWD)',
+                            'OMR' => 'OMR — Omani Rial (OMR)',
+                            'S$'  => 'S$ — Singapore Dollar (S$)',
+                            'SGD' => 'SGD — Singapore Dollar (SGD)',
+                            'CAD' => 'CAD — Canadian Dollar (CAD)',
+                            'AUD' => 'AUD — Australian Dollar (AUD)',
+                        ];
+                        $isCustomCurrency = !array_key_exists($currentCurrency, $currencyPresets);
                     @endphp
                     <div class="flex items-center justify-between p-3.5 bg-blue-500/10 dark:bg-blue-900/20 rounded-xl border border-blue-500/20 mb-3 shadow-sm">
                         <div>
@@ -43,6 +65,44 @@
                             </select>
                         </div>
                     </div>
+
+                    {{-- APP_CURRENCY --}}
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-emerald-500/10 dark:bg-emerald-900/20 rounded-xl border border-emerald-500/20 mb-3 shadow-sm">
+                        <div style="flex: 1; min-width: 240px;">
+                            <span class="font-bold text-sm text-emerald-600 dark:text-emerald-400 d-block flex items-center gap-2">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+                                {{ __('System Currency / সিস্টেমের কারেন্সি') }}
+                            </span>
+                            <small class="text-slate-500">{{ __('এখান থেকে যে কারেন্সি সিলেক্ট বা সেট করবেন (যেমন $, USD, ৳, TK, RM, € ইত্যাদি), পুরো সিস্টেমের সব পেজ, POS, ইনভয়েস ও রিপোর্টে ওই কারেন্সিই শো করবে।') }}</small>
+                        </div>
+                        <div class="flex items-center gap-2 pl-3">
+                            <select name="APP_CURRENCY" id="appCurrencySelect" class="form-control" style="min-width: 240px; font-weight: 700; border-radius: 8px; border: 1.5px solid #10b981; padding: 7px 12px; background: #ffffff; color: #1e293b; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" onchange="toggleCustomCurrencyInput(this.value)">
+                                @foreach($currencyPresets as $code => $label)
+                                    <option value="{{ $code }}" {{ !$isCustomCurrency && $currentCurrency === $code ? 'selected' : '' }}>{{ $label }}</option>
+                                @endforeach
+                                <option value="custom" {{ $isCustomCurrency ? 'selected' : '' }}>{{ __('Custom Currency...') }}</option>
+                            </select>
+                            <input type="text" name="APP_CURRENCY_CUSTOM" id="appCurrencyCustomInput"
+                                value="{{ $isCustomCurrency ? $currentCurrency : '' }}"
+                                placeholder="{{ __('e.g. $, RM, TK') }}"
+                                maxlength="15"
+                                style="width: 130px; font-weight: 700; border-radius: 8px; border: 1.5px solid #10b981; padding: 7px 10px; background: #ffffff; color: #1e293b; display: {{ $isCustomCurrency ? 'block' : 'none' }};">
+                        </div>
+                    </div>
+                    <script>
+                        function toggleCustomCurrencyInput(val) {
+                            var customInput = document.getElementById('appCurrencyCustomInput');
+                            if (!customInput) return;
+                            if (val === 'custom') {
+                                customInput.style.display = 'block';
+                                customInput.required = true;
+                                customInput.focus();
+                            } else {
+                                customInput.style.display = 'none';
+                                customInput.required = false;
+                            }
+                        }
+                    </script>
 
                     {{-- APP_SC --}}
                     <div class="flex items-center justify-between p-3 bg-slate-800/10 rounded-xl border border-slate-700/10">

@@ -53,7 +53,7 @@
                                         </td>
                                         <td class="font-weight-bold">#{{ $sched->installment_no }} / {{ $sched->installment->total_installments }}</td>
                                         <td class="text-amber font-weight-bold">{{ $sched->due_date }}</td>
-                                        <td>TK {{ number_format($sched->amount, 2) }}</td>
+                                        <td>{{ app_currency() }} {{ number_format($sched->amount, 2) }}</td>
                                         <td>
                                             <button type="button" class="btn btn-sm btn-success collect-btn" 
                                                     data-id="{{ $sched->id }}" 
@@ -105,7 +105,7 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="paid_amount">{{ __('Payment Amount (TK)') }} <span class="text-danger">*</span></label>
+                            <label for="paid_amount">{{ __('Payment Amount') }} ({{ app_currency() }}) <span class="text-danger">*</span></label>
                             <input type="number" step="any" name="paid_amount" id="paid_amount" class="form-control" min="0.01" required>
                         </div>
                         <div class="form-group">

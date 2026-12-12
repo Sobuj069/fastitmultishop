@@ -247,7 +247,7 @@
                                         <div class="alert alert-info py-2 px-3 mb-3" style="border-radius: 6px;">
                                             <div class="d-flex justify-content-between align-items-center">
                                                 <span><i class="feather icon-check-square mr-1"></i> {{ __('Selected Invoices') }}: <strong id="modalSelectedCount">0</strong></span>
-                                                <span>{{ __('Total Due') }}: <strong id="modalTotalDue" class="text-danger font-weight-bold">TK 0.00</strong></span>
+                                                <span>{{ __('Total Due') }}: <strong id="modalTotalDue" class="text-danger font-weight-bold">{{ app_currency() }} 0.00</strong></span>
                                             </div>
                                         </div>
 
@@ -639,7 +639,7 @@
                                                 <div class=" mb-4 mt-2 text-center text-black">
                                                     <span
                                                         style="border:1px solid black;font-size: 16px; padding: 15px 20px;font-weight:800;">COD
-                                                        - TK {{ $data->total_due }}</span>
+                                                        - {{ app_currency() }} {{ $data->total_due }}</span>
                                                 </div>
                                             </div>
                                             <!-- Printable design ends here -->
@@ -870,10 +870,10 @@
                                                                   <div class="mt-2 text-dark font-weight-bold" style="font-size: 13px;">
                                                                       <span>{{ __('Qty') }}: <span class="text-primary">{{ $origQtyCount }} pcs</span></span>
                                                                       <span class="text-muted mx-1">|</span>
-                                                                      <span>{{ __('Amount') }}: <span class="text-primary">৳{{ number_format($origAmt > 0 ? $origAmt : $origPaid, 2) }}</span></span>
+                                                                      <span>{{ __('Amount') }}: <span class="text-primary">{{ app_currency() }}{{ number_format($origAmt > 0 ? $origAmt : $origPaid, 2) }}</span></span>
                                                                   </div>
                                                                   <div class="small text-muted mt-1">
-                                                                      {{ __('Paid on') }} {{ $origDate }}: <strong class="text-success">৳{{ number_format($origPaid, 2) }}</strong>
+                                                                      {{ __('Paid on') }} {{ $origDate }}: <strong class="text-success">{{ app_currency() }}{{ number_format($origPaid, 2) }}</strong>
                                                                   </div>
                                                               </div>
                                                           </div>
@@ -886,10 +886,10 @@
                                                                   <div class="mt-2 text-dark font-weight-bold" style="font-size: 13px;">
                                                                       <span>{{ __('Total Qty') }}: <span class="text-success">{{ $totalQtyCount }} pcs</span></span>
                                                                       <span class="text-muted mx-1">|</span>
-                                                                      <span>{{ __('Total Amount') }}: <span class="text-success">৳{{ number_format($data->total_amount, 2) }}</span></span>
+                                                                      <span>{{ __('Total Amount') }}: <span class="text-success">{{ app_currency() }}{{ number_format($data->total_amount, 2) }}</span></span>
                                                                   </div>
                                                                   <div class="small text-muted mt-1">
-                                                                      {{ __('Added on') }} {{ $data->date }}: <strong class="text-success">৳{{ number_format($addedPaid, 2) }}</strong>
+                                                                      {{ __('Added on') }} {{ $data->date }}: <strong class="text-success">{{ app_currency() }}{{ number_format($addedPaid, 2) }}</strong>
                                                                   </div>
                                                               </div>
                                                           </div>
@@ -1135,7 +1135,7 @@
                 </div>
                 <div class=" mb-5 mt-2 text-center text-black">
                     <span style="border:1px solid black;font-size: 16px; padding: 15px 20px;font-weight:800;">COD
-                        - TK {{ $data->total_due }}</span>
+                        - {{ app_currency() }} {{ $data->total_due }}</span>
                 </div>
                 <div class="mb-4 mt-4 text-center text-black">
                     NO Return/NO Exchange Please Check before delivery man leave <br>
@@ -1185,7 +1185,7 @@
 
             document.getElementById("selectedInvoiceIdsInput").value = JSON.stringify(ids);
             document.getElementById("modalSelectedCount").textContent = ids.length;
-            document.getElementById("modalTotalDue").textContent = "TK " + totalDue.toFixed(2);
+            document.getElementById("modalTotalDue").textContent = @json(app_currency()) + " " + totalDue.toFixed(2);
 
             $('#clearDuesModal').modal('show');
         }

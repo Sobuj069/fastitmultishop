@@ -285,9 +285,10 @@ class InvoiceController extends Controller
 
         if ($clearedCount > 0) {
             $bankName = BankAccount::find($bankId)?->bank_name ?? __('Bank Account');
-            session()->flash('success', __(":count selected invoice due(s) cleared into :bank! Total Paid: TK :amount", [
+            session()->flash('success', __(":count selected invoice due(s) cleared into :bank! Total Paid: :currency :amount", [
                 'count' => $clearedCount,
                 'bank' => $bankName,
+                'currency' => app_currency(),
                 'amount' => number_format($totalPaidAmount, 2)
             ]));
         } else {
@@ -1852,7 +1853,7 @@ class InvoiceController extends Controller
                         'product_id'   => $newItem['product_id'],
                         'product_name' => $newItem['name'],
                         'action'       => 'Added Product',
-                        'details'      => "Added {$newItem['qty']} Qty @ {$newItem['rate']} Tk (Subtotal: {$newItem['subtotal']} Tk) on {$editDate}",
+                        'details'      => "Added {$newItem['qty']} Qty @ {$newItem['rate']} " . app_currency() . " (Subtotal: {$newItem['subtotal']} " . app_currency() . ") on {$editDate}",
                         'new_value'    => "Qty: {$newItem['qty']}, Subtotal: {$newItem['subtotal']}",
                     ]);
                 } else {
@@ -1866,7 +1867,7 @@ class InvoiceController extends Controller
                             'product_id'   => $newItem['product_id'],
                             'product_name' => $newItem['name'],
                             'action'       => 'Modified Product',
-                            'details'      => "Updated {$newItem['name']}: Qty ({$oldItem['qty']} → {$newItem['qty']}), Rate ({$oldItem['rate']} → {$newItem['rate']} Tk), Subtotal ({$oldItem['subtotal']} Tk) on {$editDate}",
+                            'details'      => "Updated {$newItem['name']}: Qty ({$oldItem['qty']} → {$newItem['qty']}), Rate ({$oldItem['rate']} → {$newItem['rate']} " . app_currency() . "), Subtotal ({$oldItem['subtotal']} " . app_currency() . ") on {$editDate}",
                             'old_value'    => "Qty: {$oldItem['qty']}, Rate: {$oldItem['rate']}, Subtotal: {$oldItem['subtotal']}",
                             'new_value'    => "Qty: {$newItem['qty']}, Rate: {$newItem['rate']}, Subtotal: {$newItem['subtotal']}",
                         ]);
@@ -1884,7 +1885,7 @@ class InvoiceController extends Controller
                         'product_id'   => $oldItem['product_id'],
                         'product_name' => $oldItem['name'],
                         'action'       => 'Removed Product',
-                        'details'      => "Removed {$oldItem['name']} (Was {$oldItem['qty']} Qty @ {$oldItem['rate']} Tk) on {$editDate}",
+                        'details'      => "Removed {$oldItem['name']} (Was {$oldItem['qty']} Qty @ {$oldItem['rate']} " . app_currency() . ") on {$editDate}",
                         'old_value'    => "Qty: {$oldItem['qty']}, Subtotal: {$oldItem['subtotal']}",
                     ]);
                 }

@@ -125,21 +125,21 @@
                 <div class="col-md-3 col-sm-6">
                     <div class="report-summary-card bg-grad-danger">
                         <h6>{{ __('Total Sales Discount Given') }}</h6>
-                        <h3>{{ get_setting('currency') ?? '৳' }} {{ number_format($total_sale_discount ?? 0, 2) }}</h3>
+                        <h3>{{ app_currency() }} {{ number_format($total_sale_discount ?? 0, 2) }}</h3>
                         <i class="fa fa-tags card-icon"></i>
                     </div>
                 </div>
                 <div class="col-md-3 col-sm-6">
                     <div class="report-summary-card bg-grad-success">
                         <h6>{{ __('Total Purchase Discount Received') }}</h6>
-                        <h3>{{ get_setting('currency') ?? '৳' }} {{ number_format($total_purchase_discount ?? 0, 2) }}</h3>
+                        <h3>{{ app_currency() }} {{ number_format($total_purchase_discount ?? 0, 2) }}</h3>
                         <i class="fa fa-hand-holding-dollar card-icon"></i>
                     </div>
                 </div>
                 <div class="col-md-3 col-sm-6">
                     <div class="report-summary-card bg-grad-purple">
                         <h6>{{ __('Net Discount') }}</h6>
-                        <h3>{{ get_setting('currency') ?? '৳' }} {{ number_format($net_discount ?? 0, 2) }}</h3>
+                        <h3>{{ app_currency() }} {{ number_format($net_discount ?? 0, 2) }}</h3>
                         <i class="fa fa-percent card-icon"></i>
                     </div>
                 </div>

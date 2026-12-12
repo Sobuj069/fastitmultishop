@@ -123,7 +123,7 @@
                                             @endforeach
                                         </ul>
                                     </td>
-                                    <td><strong>TK {{ number_format($order->total_amount, 2) }}</strong></td>
+                                    <td><strong>{{ app_currency() }} {{ number_format($order->total_amount, 2) }}</strong></td>
                                     <td>{{ $order->branch?->name ?? 'Main' }}</td>
                                     <td>
                                         @if ($order->status == 'pending')
@@ -309,15 +309,15 @@
                                         @endif
                                     </td>
                                     <td>{{ $item->quantity }}</td>
-                                    <td>TK {{ number_format($item->unit_price, 2) }}</td>
-                                    <td><strong>TK {{ number_format($item->subtotal, 2) }}</strong></td>
+                                    <td>{{ app_currency() }} {{ number_format($item->unit_price, 2) }}</td>
+                                    <td><strong>{{ app_currency() }} {{ number_format($item->subtotal, 2) }}</strong></td>
                                 </tr>
                             @endforeach
                         </tbody>
                         <tfoot>
                             <tr class="text-right">
                                 <td colspan="4"><strong>{{ __('Grand Total') }}</strong></td>
-                                <td><strong class="text-warning">TK {{ number_format($order->total_amount, 2) }}</strong></td>
+                                <td><strong class="text-warning">{{ app_currency() }} {{ number_format($order->total_amount, 2) }}</strong></td>
                             </tr>
                         </tfoot>
                     </table>

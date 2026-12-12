@@ -468,7 +468,7 @@
                     <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider"><i class="feather icon-x-circle"></i> {{ __('Total Overdue') }}</span>
                     <div class="flex gap-1.5 mt-0.5">
                         <span class="px-2 py-0.5 text-xs font-bold text-white bg-red-500 rounded-md">{{ $totalOverdueCount }}</span>
-                        <span class="px-2 py-0.5 text-xs font-bold text-white bg-rose-600 rounded-md">TK {{ number_format($totalOverdueSum, 2) }}</span>
+                        <span class="px-2 py-0.5 text-xs font-bold text-white bg-rose-600 rounded-md">{{ app_currency() }} {{ number_format($totalOverdueSum, 2) }}</span>
                     </div>
                 </a>
                 <a href="{{ route('installments.completed') }}" class="{{ $currentRoute === 'installments.completed' ? 'active-sub' : '' }} flex items-center justify-between">

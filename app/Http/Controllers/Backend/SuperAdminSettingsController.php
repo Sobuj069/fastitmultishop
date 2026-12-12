@@ -27,6 +27,9 @@ class SuperAdminSettingsController extends Controller
         if (!isset($envSettings['SALESMAN_VIEW_PURCHASE_RATE'])) {
             $envSettings['SALESMAN_VIEW_PURCHASE_RATE'] = get_setting('salesman_view_purchase_rate') ?: 'no';
         }
+        if (empty($envSettings['APP_CURRENCY'])) {
+            $envSettings['APP_CURRENCY'] = app_currency();
+        }
         
         return view('backend.pages.superadmin.settings', compact('hiddenModules', 'envSettings'));
     }
@@ -75,6 +78,33 @@ class SuperAdminSettingsController extends Controller
             session()->save();
             app()->setLocale($defaultLang);
             config(['app.locale' => $defaultLang]);
+        }
+
+        // System Currency Setting (Super Admin Global Currency)
+        if ($request->filled('APP_CURRENCY')) {
+            $selectedCurrency = trim((string) $request->input('APP_CURRENCY'));
+            if ($selectedCurrency === 'custom') {
+                $selectedCurrency = trim((string) $request->input('APP_CURRENCY_CUSTOM', ''));
+            }
+            // Strip quotes and newlines so .env remains valid
+            $selectedCurrency = str_replace(['"', "'", "\r", "\n"], '', $selectedCurrency);
+            $selectedCurrency = mb_substr($selectedCurrency, 0, 15);
+
+            if ($selectedCurrency !== '') {
+                $envUpdates['APP_CURRENCY'] = $selectedCurrency;
+                putenv("APP_CURRENCY={$selectedCurrency}");
+                $_ENV['APP_CURRENCY'] = $selectedCurrency;
+                $_SERVER['APP_CURRENCY'] = $selectedCurrency;
+
+                $currencySetting = BusinessSetting::where('type', 'com_currency')->first();
+                if (!$currencySetting) {
+                    $currencySetting = new BusinessSetting();
+                    $currencySetting->type = 'com_currency';
+                }
+                $currencySetting->value = $selectedCurrency;
+                $currencySetting->save();
+                Cache::forget('business_settings');
+            }
         }
 
         $this->updateEnvFileBatch($envUpdates);
@@ -172,10 +202,13 @@ class SuperAdminSettingsController extends Controller
         $content = file_get_contents($path);
 
         foreach ($updates as $key => $value) {
+            $safeValue = str_replace(['"', "\r", "\n"], '', (string) $value);
             if (preg_match("/^{$key}=.*/m", $content)) {
-                $content = preg_replace("/^{$key}=.*/m", "{$key}=\"{$value}\"", $content);
+                $content = preg_replace_callback("/^{$key}=.*/m", function () use ($key, $safeValue) {
+                    return "{$key}=\"{$safeValue}\"";
+                }, $content);
             } else {
-                $content .= "\n{$key}=\"{$value}\"";
+                $content .= "\n{$key}=\"{$safeValue}\"";
             }
         }
 

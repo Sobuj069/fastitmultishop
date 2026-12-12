@@ -81,8 +81,12 @@
                     </div>
                     <div class="field">
                         <label>{{ __('Currency') }}</label>
-                        <input type="hidden" name="types[]" value="com_currency">
-                        <input type="text" name="com_currency" value="{{ get_setting('com_currency') }}" placeholder="{{ __('BDT') }}">
+                        @if(auth()->check() && auth()->user()->isSuperAdmin())
+                            <input type="hidden" name="types[]" value="com_currency">
+                            <input type="text" name="com_currency" value="{{ app_currency() }}" placeholder="{{ __('e.g. $, RM, TK, ৳') }}">
+                        @else
+                            <input type="text" value="{{ app_currency() }}" readonly style="background: #f1f5f9; cursor: not-allowed;" title="{{ __('Managed by Super Admin Settings') }}">
+                        @endif
                     </div>
                     <div class="field col-span-1 md:col-span-2">
                         <label>{{ __('Address') }}</label>

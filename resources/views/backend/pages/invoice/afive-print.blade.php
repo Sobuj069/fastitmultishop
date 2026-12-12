@@ -313,7 +313,7 @@
                                         @if($usedPts > 0)
                                         <tr>
                                             <td style="padding: 2px 0; border: none;">Points Used (Redeemed):</td>
-                                            <td style="padding: 2px 0; text-align: right; font-weight: bold; color: #dc2626; border: none;">-{{ number_format($usedPts, 0) }} pts (৳{{ number_format($usedTk, 2) }})</td>
+                                            <td style="padding: 2px 0; text-align: right; font-weight: bold; color: #dc2626; border: none;">-{{ number_format($usedPts, 0) }} pts ({{ app_currency() }}{{ number_format($usedTk, 2) }})</td>
                                         </tr>
                                         @endif
                                         @if($earnedPts > 0)
@@ -324,7 +324,7 @@
                                         @endif
                                         <tr style="border-top: 1px dotted #000;">
                                             <td style="padding: 3px 0 0 0; font-weight: bold; border: none;">Remaining Points Balance:</td>
-                                            <td style="padding: 3px 0 0 0; text-align: right; font-weight: bold; color: #2563eb; border: none;">{{ number_format($remPts, 0) }} pts (৳{{ number_format($remTk, 2) }})</td>
+                                            <td style="padding: 3px 0 0 0; text-align: right; font-weight: bold; color: #2563eb; border: none;">{{ number_format($remPts, 0) }} pts ({{ app_currency() }}{{ number_format($remTk, 2) }})</td>
                                         </tr>
                                     </table>
                                 </div>

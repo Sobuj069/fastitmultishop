@@ -580,10 +580,10 @@
                                                                   <div class="mt-2 text-dark font-weight-bold" style="font-size: 13px;">
                                                                       <span>{{ __('Qty') }}: <span class="text-primary">{{ $origQtyCount }} pcs</span></span>
                                                                       <span class="text-muted mx-1">|</span>
-                                                                      <span>{{ __('Amount') }}: <span class="text-primary">৳{{ number_format($origAmt > 0 ? $origAmt : $origPaid, 2) }}</span></span>
+                                                                      <span>{{ __('Amount') }}: <span class="text-primary">{{ app_currency() }}{{ number_format($origAmt > 0 ? $origAmt : $origPaid, 2) }}</span></span>
                                                                   </div>
                                                                   <div class="small text-muted mt-1">
-                                                                      {{ __('Paid on') }} {{ $origDate }}: <strong class="text-success">৳{{ number_format($origPaid, 2) }}</strong>
+                                                                      {{ __('Paid on') }} {{ $origDate }}: <strong class="text-success">{{ app_currency() }}{{ number_format($origPaid, 2) }}</strong>
                                                                   </div>
                                                               </div>
                                                           </div>
@@ -596,10 +596,10 @@
                                                                   <div class="mt-2 text-dark font-weight-bold" style="font-size: 13px;">
                                                                       <span>{{ __('Total Qty') }}: <span class="text-success">{{ $totalQtyCount }} pcs</span></span>
                                                                       <span class="text-muted mx-1">|</span>
-                                                                      <span>{{ __('Total Amount') }}: <span class="text-success">৳{{ number_format($data->total_amount, 2) }}</span></span>
+                                                                      <span>{{ __('Total Amount') }}: <span class="text-success">{{ app_currency() }}{{ number_format($data->total_amount, 2) }}</span></span>
                                                                   </div>
                                                                   <div class="small text-muted mt-1">
-                                                                      {{ __('Added on') }} {{ $data->date }}: <strong class="text-success">৳{{ number_format($addedPaid, 2) }}</strong>
+                                                                      {{ __('Added on') }} {{ $data->date }}: <strong class="text-success">{{ app_currency() }}{{ number_format($addedPaid, 2) }}</strong>
                                                                   </div>
                                                               </div>
                                                           </div>

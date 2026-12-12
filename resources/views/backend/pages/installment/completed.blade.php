@@ -41,7 +41,7 @@
                                         <td class="font-weight-bold">{{ $inst->total_installments }} / {{ $inst->total_installments }}</td>
                                         <td>{{ $inst->first_due_date }}</td>
                                         <td>{{ $inst->last_due_date }}</td>
-                                        <td class="text-success font-weight-bold">TK {{ number_format($paid_sum, 2) }}</td>
+                                        <td class="text-success font-weight-bold">{{ app_currency() }} {{ number_format($paid_sum, 2) }}</td>
                                         <td>
                                             <span class="badge badge-success">{{ __('Completed') }}</span>
                                         </td>

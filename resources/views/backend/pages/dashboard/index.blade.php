@@ -59,7 +59,7 @@
         $total_return = $total_return_query->sum('total_return');
         $total_purchase = $total_purchase_query->sum('total_amount');
         $return_purchase = $return_purchase_query->sum('total_return');
-        $currency = '৳';
+        $currency = app_currency();
 
         // Order Summary Counts
         $total_orders_count = (clone $baseQuery)->count();
@@ -541,7 +541,7 @@
                                         {{ number_format($item->total_qty, 0) }} pcs
                                     </td>
                                     <td class="py-2.5 px-4 font-extrabold text-slate-800 dark:text-white text-sm">
-                                        ৳{{ number_format($product?->selling_price ?? 0, 2) }}
+                                        {{ $currency }}{{ number_format($product?->selling_price ?? 0, 2) }}
                                     </td>
                                 </tr>
                             @empty
@@ -646,7 +646,7 @@
                                     color: '#cbd5e1', 
                                     font: { size: 10, weight: 'bold' },
                                     padding: 10,
-                                    callback: function(value) { return '৳' + value / 1000 + 'k'; }
+                                    callback: function(value) { return @json($currency) + value / 1000 + 'k'; }
                                 }
                             }
                         }

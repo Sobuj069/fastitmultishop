@@ -34,7 +34,7 @@
                                             <br><small class="text-muted">{{ $sched->installment->customer->phone }}</small>
                                         </td>
                                         <td class="font-weight-bold">#{{ $sched->installment_no }} / {{ $sched->installment->total_installments }}</td>
-                                        <td class="text-success font-weight-bold">TK {{ number_format($sched->paid_amount, 2) }}</td>
+                                        <td class="text-success font-weight-bold">{{ app_currency() }} {{ number_format($sched->paid_amount, 2) }}</td>
                                         <td>{{ $sched->paid_date }}</td>
                                         <td>
                                             <a href="{{ route('installments.show', $sched->installment_id) }}" class="btn btn-sm btn-info">

@@ -94,24 +94,24 @@
                         </div>
                         <div class="col-md-3 mb-3">
                             <div class="detail-label">{{ __('Total Interest') }}</div>
-                            <div class="detail-value">TK {{ number_format($installment->interest_amount, 2) }} ({{ $installment->interest_percentage }}%)</div>
+                            <div class="detail-value">{{ app_currency() }} {{ number_format($installment->interest_amount, 2) }} ({{ $installment->interest_percentage }}%)</div>
                         </div>
 
                         <div class="col-md-3 mb-3">
                             <div class="detail-label">{{ __('Advance Pay') }}</div>
-                            <div class="detail-value text-success">TK {{ number_format($installment->advance_pay, 2) }}</div>
+                            <div class="detail-value text-success">{{ app_currency() }} {{ number_format($installment->advance_pay, 2) }}</div>
                         </div>
                         <div class="col-md-3 mb-3">
                             <div class="detail-label">{{ __('Remaining (without Interest)') }}</div>
-                            <div class="detail-value">TK {{ number_format($installment->remaining_amount, 2) }}</div>
+                            <div class="detail-value">{{ app_currency() }} {{ number_format($installment->remaining_amount, 2) }}</div>
                         </div>
                         <div class="col-md-3 mb-3">
                             <div class="detail-label">{{ __('Total with Interest') }}</div>
-                            <div class="detail-value font-weight-bold text-danger">TK {{ number_format($installment->total_with_interest, 2) }}</div>
+                            <div class="detail-value font-weight-bold text-danger">{{ app_currency() }} {{ number_format($installment->total_with_interest, 2) }}</div>
                         </div>
                         <div class="col-md-3 mb-3">
                             <div class="detail-label">{{ __('Per Installment') }}</div>
-                            <div class="detail-value text-primary font-weight-bold">TK {{ number_format($installment->per_installment_amount, 2) }}</div>
+                            <div class="detail-value text-primary font-weight-bold">{{ app_currency() }} {{ number_format($installment->per_installment_amount, 2) }}</div>
                         </div>
 
                         <div class="col-md-3 mb-3">
@@ -160,10 +160,10 @@
                                     <tr>
                                         <td class="font-weight-bold">#{{ $sched->installment_no }}</td>
                                         <td>{{ $sched->due_date }}</td>
-                                        <td>TK {{ number_format($sched->amount, 2) }}</td>
+                                        <td>{{ app_currency() }} {{ number_format($sched->amount, 2) }}</td>
                                         <td>
                                             @if($sched->status == 'paid')
-                                                TK {{ number_format($sched->paid_amount, 2) }}
+                                                {{ app_currency() }} {{ number_format($sched->paid_amount, 2) }}
                                             @else
                                                 -
                                             @endif
@@ -221,7 +221,7 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="paid_amount">{{ __('Payment Amount (TK)') }} <span class="text-danger">*</span></label>
+                            <label for="paid_amount">{{ __('Payment Amount') }} ({{ app_currency() }}) <span class="text-danger">*</span></label>
                             <input type="number" step="any" name="paid_amount" id="paid_amount" class="form-control" min="0.01" required>
                         </div>
                         <div class="form-group">

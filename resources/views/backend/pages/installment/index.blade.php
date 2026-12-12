@@ -65,10 +65,10 @@
                                             </a>
                                         </td>
                                         <td>{{ $inst->customer->name }} <br><small class="text-muted">{{ $inst->customer->phone }}</small></td>
-                                        <td>TK {{ number_format($inst->total_with_interest + $inst->advance_pay, 2) }}</td>
-                                        <td>TK {{ number_format($inst->advance_pay, 2) }}</td>
-                                        <td>TK {{ number_format($paid_sum, 2) }}</td>
-                                        <td>TK {{ number_format($due_sum, 2) }}</td>
+                                        <td>{{ app_currency() }} {{ number_format($inst->total_with_interest + $inst->advance_pay, 2) }}</td>
+                                        <td>{{ app_currency() }} {{ number_format($inst->advance_pay, 2) }}</td>
+                                        <td>{{ app_currency() }} {{ number_format($paid_sum, 2) }}</td>
+                                        <td>{{ app_currency() }} {{ number_format($due_sum, 2) }}</td>
                                         <td>{{ $inst->schedules->where('status', 'paid')->count() }} / {{ $inst->total_installments }}</td>
                                         <td>{{ $inst->interval_days }} {{ __('Days') }}</td>
                                         <td>

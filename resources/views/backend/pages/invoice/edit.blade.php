@@ -215,8 +215,8 @@
                                     <div class="col-md-4 mb-3">
                                         <label style="font-weight: 600; font-size: 11px; margin-bottom: 4px; color: #dc2626;">{{ __('Previous Customer Due') }}</label>
                                         <div style="background: #fef2f2; border: 1px solid #fca5a5; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 14px; color: #b91c1c; display: flex; justify-content: space-between; align-items: center;">
-                                            <span>৳ {{ number_format($previousDue ?? 0, 2) }}</span>
-                                            <span style="font-size: 10px; color: #64748b; font-weight: 600;">(Total: ৳ {{ number_format($totalCustomerDue ?? 0, 2) }})</span>
+                                            <span>{{ app_currency() }} {{ number_format($previousDue ?? 0, 2) }}</span>
+                                            <span style="font-size: 10px; color: #64748b; font-weight: 600;">(Total: {{ app_currency() }} {{ number_format($totalCustomerDue ?? 0, 2) }})</span>
                                         </div>
                                     </div>
                                 </div>
@@ -399,7 +399,7 @@
                                             <tr class="bg-light-primary">
                                                  <td colspan="5" class="text-right fw-bold" style="color: #2563eb;">Previously Paid on Invoice</td>
                                                  <td colspan="2">
-                                                     <input type="text" readonly value="৳ {{ number_format($invoice->total_paid ?? 0, 2) }}" class="form-control text-center font-weight-bold" style="font-size: 15px; color: #1d4ed8; background-color: #eff6ff; border: 1px solid #bfdbfe;">
+                                                     <input type="text" readonly value="{{ app_currency() }} {{ number_format($invoice->total_paid ?? 0, 2) }}" class="form-control text-center font-weight-bold" style="font-size: 15px; color: #1d4ed8; background-color: #eff6ff; border: 1px solid #bfdbfe;">
                                                  </td>
                                              </tr>
                                              <tr class="bg-light-primary">
@@ -417,7 +417,7 @@
                                                   <td colspan="5" class="text-right fw-bold" style="color: #dc2626;">
                                                       Due Amount
                                                       <button type="button" class="btn btn-xs btn-success ml-2 py-1 px-2 font-weight-bold" id="btn_pay_remaining_due" style="font-size: 11px; border-radius: 4px;">
-                                                          <i class="fa fa-credit-card"></i> Pay Remaining Due (<span id="due_badge_val">৳0.00</span>)
+                                                          <i class="fa fa-credit-card"></i> Pay Remaining Due (<span id="due_badge_val">{{ app_currency() }}0.00</span>)
                                                       </button>
                                                   </td>
                                                   <td colspan="2">
@@ -471,7 +471,7 @@
                                                               <i class="fa fa-sliders text-primary mr-1"></i> {{ __('Multiple Bank Accounts Allocation') }}
                                                           </label>
                                                           <span class="badge badge-primary px-2 py-1" style="font-size: 12px;">
-                                                              {{ __('Allocated in Banks') }}: <strong id="multi_allocated_label">৳0.00</strong>
+                                                              {{ __('Allocated in Banks') }}: <strong id="multi_allocated_label">{{ app_currency() }}0.00</strong>
                                                           </span>
                                                       </div>
                                                       <div class="row">
@@ -497,7 +497,7 @@
                                             <tr class="bg-light-primary">
                                                 <td colspan="5" class="text-right fw-bold" style="color: #dc2626;">Previous Customer Due</td>
                                                 <td colspan="2">
-                                                    <input type="text" readonly value="৳ {{ number_format($previousDue ?? 0, 2) }}" class="form-control text-center text-danger font-weight-bold" style="font-size: 15px; background-color: #fef2f2; border: 1px solid #fca5a5;">
+                                                    <input type="text" readonly value="{{ app_currency() }} {{ number_format($previousDue ?? 0, 2) }}" class="form-control text-center text-danger font-weight-bold" style="font-size: 15px; background-color: #fef2f2; border: 1px solid #fca5a5;">
                                                 </td>
                                             </tr>
                                             <input type="hidden" name="customer_id"
@@ -1060,7 +1060,7 @@
             if (change < 0) change = 0;
             $("#total_due").val(due.toFixed(2));
             $("#change_amount").val(change.toFixed(2));
-            $("#due_badge_val").text("৳" + due.toFixed(2));
+            $("#due_badge_val").text(@json(app_currency()) + due.toFixed(2));
 
             if (due > 0.01) {
                 $("#btn_pay_remaining_due").show();
@@ -1078,7 +1078,7 @@
             if (change < 0) change = 0;
             $("#total_due").val(due.toFixed(2));
             $("#change_amount").val(change.toFixed(2));
-            $("#due_badge_val").text("৳" + due.toFixed(2));
+            $("#due_badge_val").text(@json(app_currency()) + due.toFixed(2));
 
             if (due > 0.01) {
                 $("#btn_pay_remaining_due").show();
@@ -1093,7 +1093,7 @@
             $("#total_paid").trigger("input");
             iziToast.success({
                 title: "{{ __('Payment Updated') }}",
-                message: "{{ __('Full payment recorded') }} (৳" + total_amount.toFixed(2) + "). {{ __('Due amount is now ৳0.00.') }}",
+                message: "{{ __('Full payment recorded') }} (" + @json(app_currency()) + total_amount.toFixed(2) + "). {{ __('Due amount is now') }} " + @json(app_currency()) + "0.00.",
                 position: "topRight",
             });
         });
@@ -1151,7 +1151,7 @@
                 let val = parseFloat($(this).val()) || 0;
                 total += val;
             });
-            $("#multi_allocated_label").text("৳" + total.toFixed(2));
+            $("#multi_allocated_label").text(@json(app_currency()) + total.toFixed(2));
             return total;
         }
 

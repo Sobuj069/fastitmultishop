@@ -148,7 +148,7 @@
                                 <tr class="header_bg">
                                     <th>{{ __('Date') }}</th>
                                     <th>{{ __('Particulars') }}</th>
-                                    <th>{{ __('Note Type (Taka)') }}</th>
+                                    <th>{{ __('Note Type') }} ({{ app_currency() }})</th>
                                     <th>{{ __('Remark') }}</th>
                                     <th>{{ __('Debit') }}</th>
                                     <th>{{ __('Credit') }}</th>

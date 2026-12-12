@@ -191,10 +191,10 @@
                                         <div class="mt-2 text-dark font-weight-bold" style="font-size: 14px;">
                                             <span>{{ __('Qty') }}: <span class="text-primary">{{ $origQtyCount }} pcs</span></span>
                                             <span class="text-muted mx-1">|</span>
-                                            <span>{{ __('Amount') }}: <span class="text-primary">৳{{ number_format($origAmt > 0 ? $origAmt : $origPaid, 2) }}</span></span>
+                                            <span>{{ __('Amount') }}: <span class="text-primary">{{ app_currency() }}{{ number_format($origAmt > 0 ? $origAmt : $origPaid, 2) }}</span></span>
                                         </div>
                                         <div class="small text-muted mt-1">
-                                            {{ __('Paid on') }} {{ $origDate }}: <strong class="text-success">৳{{ number_format($origPaid, 2) }}</strong>
+                                            {{ __('Paid on') }} {{ $origDate }}: <strong class="text-success">{{ app_currency() }}{{ number_format($origPaid, 2) }}</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -207,10 +207,10 @@
                                         <div class="mt-2 text-dark font-weight-bold" style="font-size: 14px;">
                                             <span>{{ __('Total Qty') }}: <span class="text-success">{{ $totalQtyCount }} pcs</span></span>
                                             <span class="text-muted mx-1">|</span>
-                                            <span>{{ __('Total Amount') }}: <span class="text-success">৳{{ number_format($invoice->total_amount, 2) }}</span></span>
+                                            <span>{{ __('Total Amount') }}: <span class="text-success">{{ app_currency() }}{{ number_format($invoice->total_amount, 2) }}</span></span>
                                         </div>
                                         <div class="small text-muted mt-1">
-                                            {{ __('Added on') }} {{ $invoice->date }}: <strong class="text-success">৳{{ number_format($addedPaid, 2) }}</strong>
+                                            {{ __('Added on') }} {{ $invoice->date }}: <strong class="text-success">{{ app_currency() }}{{ number_format($addedPaid, 2) }}</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -325,24 +325,24 @@
                             </div>
                             <div class="col-md-3 col-sm-6 mb-3">
                                 <div class="detail-label">{{ __('Advance Pay') }}</div>
-                                <div class="detail-value text-success">TK {{ number_format($invoice->installment->advance_pay, 2) }}</div>
+                                <div class="detail-value text-success">{{ app_currency() }} {{ number_format($invoice->installment->advance_pay, 2) }}</div>
                             </div>
                             <div class="col-md-3 col-sm-6 mb-3">
                                 <div class="detail-label">{{ __('Remaining (Principal)') }}</div>
-                                <div class="detail-value">TK {{ number_format($invoice->installment->remaining_amount, 2) }}</div>
+                                <div class="detail-value">{{ app_currency() }} {{ number_format($invoice->installment->remaining_amount, 2) }}</div>
                             </div>
                             <div class="col-md-3 col-sm-6 mb-3">
                                 <div class="detail-label">{{ __('Interest Rate') }}</div>
-                                <div class="detail-value">{{ $invoice->installment->interest_percentage }}% (TK {{ number_format($invoice->installment->interest_amount, 2) }})</div>
+                                <div class="detail-value">{{ $invoice->installment->interest_percentage }}% ({{ app_currency() }} {{ number_format($invoice->installment->interest_amount, 2) }})</div>
                             </div>
                             
                             <div class="col-md-3 col-sm-6 mb-3">
                                 <div class="detail-label">{{ __('Total with Interest') }}</div>
-                                <div class="detail-value text-danger font-weight-bold">TK {{ number_format($invoice->installment->total_with_interest, 2) }}</div>
+                                <div class="detail-value text-danger font-weight-bold">{{ app_currency() }} {{ number_format($invoice->installment->total_with_interest, 2) }}</div>
                             </div>
                             <div class="col-md-3 col-sm-6 mb-3">
                                 <div class="detail-label">{{ __('Per Installment') }}</div>
-                                <div class="detail-value text-primary font-weight-bold">TK {{ number_format($invoice->installment->per_installment_amount, 2) }}</div>
+                                <div class="detail-value text-primary font-weight-bold">{{ app_currency() }} {{ number_format($invoice->installment->per_installment_amount, 2) }}</div>
                             </div>
                             <div class="col-md-3 col-sm-6 mb-3">
                                 <div class="detail-label">{{ __('Interval / Count') }}</div>
@@ -372,10 +372,10 @@
                                         <tr>
                                             <td class="font-weight-bold">#{{ $sched->installment_no }}</td>
                                             <td>{{ $sched->due_date }}</td>
-                                            <td>TK {{ number_format($sched->amount, 2) }}</td>
+                                            <td>{{ app_currency() }} {{ number_format($sched->amount, 2) }}</td>
                                             <td>
                                                 @if($sched->status == 'paid')
-                                                    TK {{ number_format($sched->paid_amount, 2) }}
+                                                    {{ app_currency() }} {{ number_format($sched->paid_amount, 2) }}
                                                 @else
                                                     -
                                                 @endif

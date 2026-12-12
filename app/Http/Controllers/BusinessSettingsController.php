@@ -17,6 +17,9 @@ class BusinessSettingsController extends Controller
     public function update(Request $request)
     {
         foreach ($request->types as $key => $type) {
+            if ($type === 'com_currency' && !(auth()->check() && auth()->user()->isSuperAdmin())) {
+                continue;
+            }
             $business_settings = BusinessSetting::where('type', $type)->first();
             if ($business_settings != null) {
                 $business_settings->value = $request[$type];

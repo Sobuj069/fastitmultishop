@@ -69,7 +69,7 @@
                                 <option value="">{{ __('+ Select Product to Add') }}</option>
                                 @foreach ($products as $p)
                                     <option value="{{ $p->id }}" data-name="{{ $p->name }}" data-price="{{ $p->selling_price }}">
-                                        {{ $p->name }} (TK {{ number_format($p->selling_price, 2) }})
+                                        {{ $p->name }} ({{ app_currency() }} {{ number_format($p->selling_price, 2) }})
                                     </option>
                                 @endforeach
                             </select>
@@ -82,8 +82,8 @@
                                 <tr>
                                     <th>{{ __('Product') }}</th>
                                     <th width="150">{{ __('Quantity') }}</th>
-                                    <th width="180">{{ __('Unit Price (TK)') }}</th>
-                                    <th width="180">{{ __('Subtotal (TK)') }}</th>
+                                    <th width="180">{{ __('Unit Price') }} ({{ app_currency() }})</th>
+                                    <th width="180">{{ __('Subtotal') }} ({{ app_currency() }})</th>
                                     <th width="60" class="text-center">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
@@ -101,7 +101,7 @@
                                             <input type="number" step="any" min="0" name="unit_price[]" value="{{ $item->unit_price }}" class="form-control form-control-sm price-input" onchange="recalcTotals()" onkeyup="recalcTotals()">
                                         </td>
                                         <td class="font-bold text-slate-900 dark:text-white subtotal-text">
-                                            TK {{ number_format($item->subtotal, 2) }}
+                                            {{ app_currency() }} {{ number_format($item->subtotal, 2) }}
                                         </td>
                                         <td class="text-center">
                                             <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0" onclick="removeRow(this)">
@@ -115,7 +115,7 @@
                                 <tr>
                                     <td colspan="3" class="text-end uppercase text-xs">{{ __('Grand Total Amount:') }}</td>
                                     <td colspan="2" class="text-orange-500 font-bold text-base" id="grand_total_text">
-                                        TK {{ number_format($preOrder->total_amount, 2) }}
+                                        {{ app_currency() }} {{ number_format($preOrder->total_amount, 2) }}
                                     </td>
                                 </tr>
                             </tfoot>
@@ -148,10 +148,10 @@
             var qty = parseFloat($(this).find('.qty-input').val()) || 0;
             var price = parseFloat($(this).find('.price-input').val()) || 0;
             var subtotal = qty * price;
-            $(this).find('.subtotal-text').text('TK ' + subtotal.toFixed(2));
+            $(this).find('.subtotal-text').text(@json(app_currency()) + ' ' + subtotal.toFixed(2));
             total += subtotal;
         });
-        $('#grand_total_text').text('TK ' + total.toFixed(2));
+        $('#grand_total_text').text(@json(app_currency()) + ' ' + total.toFixed(2));
     }
 
     function removeRow(btn) {
@@ -186,7 +186,7 @@
                     '<td>' +
                         '<input type="number" step="any" min="0" name="unit_price[]" value="' + price + '" class="form-control form-control-sm price-input" onchange="recalcTotals()" onkeyup="recalcTotals()">' +
                     '</td>' +
-                    '<td class="font-bold text-slate-900 dark:text-white subtotal-text">TK ' + parseFloat(price).toFixed(2) + '</td>' +
+                    '<td class="font-bold text-slate-900 dark:text-white subtotal-text">' + @json(app_currency()) + ' ' + parseFloat(price).toFixed(2) + '</td>' +
                     '<td class="text-center">' +
                         '<button type="button" class="btn btn-sm btn-outline-danger p-1 border-0" onclick="removeRow(this)">' +
                             '<i class="feather icon-trash-2"></i>' +

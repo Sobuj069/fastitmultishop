@@ -125,21 +125,21 @@
                 <div class="col-md-3 col-sm-6">
                     <div class="report-summary-card bg-grad-success">
                         <h6>{{ __('Total Sale VAT (Output)') }}</h6>
-                        <h3>{{ get_setting('currency') ?? '৳' }} {{ number_format($total_sale_vat ?? 0, 2) }}</h3>
+                        <h3>{{ app_currency() }} {{ number_format($total_sale_vat ?? 0, 2) }}</h3>
                         <i class="fa fa-arrow-up card-icon"></i>
                     </div>
                 </div>
                 <div class="col-md-3 col-sm-6">
                     <div class="report-summary-card bg-grad-info">
                         <h6>{{ __('Total Purchase VAT (Input)') }}</h6>
-                        <h3>{{ get_setting('currency') ?? '৳' }} {{ number_format($total_purchase_vat ?? 0, 2) }}</h3>
+                        <h3>{{ app_currency() }} {{ number_format($total_purchase_vat ?? 0, 2) }}</h3>
                         <i class="fa fa-arrow-down card-icon"></i>
                     </div>
                 </div>
                 <div class="col-md-3 col-sm-6">
                     <div class="report-summary-card bg-grad-primary">
                         <h6>{{ __('Net VAT Payable') }}</h6>
-                        <h3>{{ get_setting('currency') ?? '৳' }} {{ number_format($net_vat_payable ?? 0, 2) }}</h3>
+                        <h3>{{ app_currency() }} {{ number_format($net_vat_payable ?? 0, 2) }}</h3>
                         <i class="fa fa-balance-scale card-icon"></i>
                     </div>
                 </div>
