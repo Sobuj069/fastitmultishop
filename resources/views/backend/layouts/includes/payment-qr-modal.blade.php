@@ -234,13 +234,14 @@
     }
 }
 @media print {
-    body * {
+    body.printing-qr-standee * {
         visibility: hidden !important;
     }
-    #printablePaymentStandee, #printablePaymentStandee * {
+    body.printing-qr-standee #printablePaymentStandee,
+    body.printing-qr-standee #printablePaymentStandee * {
         visibility: visible !important;
     }
-    #printablePaymentStandee {
+    body.printing-qr-standee #printablePaymentStandee {
         position: fixed !important;
         left: 50% !important;
         top: 50% !important;
@@ -350,6 +351,14 @@
     }
 
     function printPaymentStandee() {
+        document.body.classList.add('printing-qr-standee');
         window.print();
+        setTimeout(function() {
+            document.body.classList.remove('printing-qr-standee');
+        }, 500);
     }
+
+    window.addEventListener('afterprint', function() {
+        document.body.classList.remove('printing-qr-standee');
+    });
 </script>

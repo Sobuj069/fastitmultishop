@@ -105,6 +105,54 @@
         .ms-spacer-row td {
             height: 22px;
         }
+        #monthlyAccountsStatement,
+        #monthlyAccountsStatement table,
+        #monthlyAccountsStatement tbody,
+        #monthlyAccountsStatement tr,
+        #monthlyAccountsStatement td {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            color: #000000 !important;
+        }
+        #monthlyAccountsStatement tr:hover,
+        #monthlyAccountsStatement tr:nth-child(even),
+        #monthlyAccountsStatement tr:nth-child(odd) {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+        }
+        .ms-action-btn {
+            height: 38px !important;
+            padding: 0 15px !important;
+            border-radius: 6px !important;
+            font-size: 13.5px !important;
+            font-weight: 600 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            cursor: pointer !important;
+            text-decoration: none !important;
+            border: 1px solid transparent !important;
+            white-space: nowrap !important;
+        }
+        .ms-btn-print {
+            background-color: #1e293b !important;
+            border-color: #1e293b !important;
+            color: #ffffff !important;
+        }
+        .ms-btn-print:hover {
+            background-color: #0f172a !important;
+            color: #ffffff !important;
+        }
+        .ms-btn-pdf {
+            background-color: #dc2626 !important;
+            border-color: #dc2626 !important;
+            color: #ffffff !important;
+        }
+        .ms-btn-pdf:hover {
+            background-color: #b91c1c !important;
+            color: #ffffff !important;
+        }
 
         @media (max-width: 767px) {
             .monthly-statement-wrapper {
@@ -127,36 +175,61 @@
         }
 
         @media print {
-            body {
+            @page {
+                size: A4 portrait;
+                margin: 12mm 14mm;
+            }
+            html, body {
                 background: #ffffff !important;
+                background-color: #ffffff !important;
+                color: #000000 !important;
             }
             #h-hide,
             .print-hide,
             .leftbar,
             .modern-sidebar,
+            .sidebar-overlay,
+            header,
+            footer,
+            nav,
             .topbar,
             .topbar-mobile,
             .footerbar,
-            .breadcrumbbar {
+            .breadcrumbbar,
+            #ai-chatbot-container,
+            .chatbot-btn,
+            #paymentQrModal {
                 display: none !important;
             }
+            .main-container,
+            #containerbar,
             .rightbar,
             .contentbar {
                 margin: 0 !important;
                 padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                background: #ffffff !important;
             }
             .card_style {
                 border: none !important;
                 box-shadow: none !important;
-                background: transparent !important;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #monthlyAccountsStatement,
+            #monthlyAccountsStatement * {
+                visibility: visible !important;
             }
             .monthly-statement-wrapper {
                 box-shadow: none !important;
                 border: none !important;
                 margin: 0 auto !important;
-                padding: 10px 20px !important;
+                padding: 6px 10px !important;
                 max-width: 100% !important;
                 width: 100% !important;
+                background: #ffffff !important;
             }
         }
     </style>
@@ -223,11 +296,11 @@
                                 <a href="{{ route('report.monthly-accounts') }}" class="btn add_list_btn_reset" style="height: 38px !important; display: inline-flex; align-items: center; justify-content: center;">
                                     <i class="feather icon-refresh-cw mr-1"></i> {{ __('Reset') }}
                                 </a>
-                                <button type="button" onclick="window.print()" class="btn btn-dark" style="height: 38px !important; display: inline-flex; align-items: center; justify-content: center; font-weight: 600;">
-                                    <i class="feather icon-printer mr-1"></i> {{ __('Print') }}
+                                <button type="button" onclick="window.print()" class="btn ms-action-btn ms-btn-print" style="background-color: #1e293b !important; color: #ffffff !important;">
+                                    <i class="feather icon-printer"></i> <span>{{ __('Print') }}</span>
                                 </button>
-                                <button type="button" id="downloadMonthlyPdfBtn" class="btn btn-danger" style="height: 38px !important; display: inline-flex; align-items: center; justify-content: center; font-weight: 600;">
-                                    <i class="fa fa-file-pdf mr-1"></i> {{ __('Download PDF') }}
+                                <button type="button" id="downloadMonthlyPdfBtn" class="btn ms-action-btn ms-btn-pdf" style="background-color: #dc2626 !important; color: #ffffff !important;">
+                                    <i class="fa fa-file-pdf"></i> <span>{{ __('Download PDF') }}</span>
                                 </button>
                             </div>
                         </div>
@@ -236,7 +309,7 @@
             </div>
 
             {{-- Statement Sheet --}}
-            <div class="card card_style m-b-30" style="background: transparent; border: none; box-shadow: none;">
+            <div class="mb-4">
                 <div class="monthly-statement-wrapper" id="monthlyAccountsStatement">
                     {{-- Shop Header --}}
                     <div class="ms-header">
