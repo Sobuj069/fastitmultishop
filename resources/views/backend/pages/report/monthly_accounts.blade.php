@@ -154,7 +154,7 @@
             color: #ffffff !important;
         }
 
-        @media (max-width: 767px) {
+        @media screen and (max-width: 767px) {
             .monthly-statement-wrapper {
                 padding: 18px 14px;
             }
@@ -230,6 +230,32 @@
                 max-width: 100% !important;
                 width: 100% !important;
                 background: #ffffff !important;
+            }
+            .ms-body-table {
+                display: table !important;
+                width: 100% !important;
+                table-layout: fixed !important;
+            }
+            .ms-body-table > tbody {
+                display: table-row-group !important;
+            }
+            .ms-body-table > tbody > tr {
+                display: table-row !important;
+            }
+            .ms-col-cell {
+                display: table-cell !important;
+                width: 50% !important;
+                vertical-align: top !important;
+            }
+            .ms-col-left {
+                border-right: 1.5px solid #000000 !important;
+                border-bottom: none !important;
+                padding-right: 10px !important;
+                padding-bottom: 0 !important;
+                margin-bottom: 0 !important;
+            }
+            .ms-col-right {
+                padding-left: 10px !important;
             }
         }
     </style>
