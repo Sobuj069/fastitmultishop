@@ -438,6 +438,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified',
         Route::get('/ownership/ledger', 'ownerShipLedger')->name('ownership-ledger');
         Route::get('/account/ledger', 'accountLedger')->name('account-ledger');
         Route::get('/profit-loss', 'profitLoss')->name('profit-loss');
+        Route::get('/monthly-accounts', 'monthlyAccounts')->name('monthly-accounts');
+        Route::get('/monthly-accounts/pdf', 'monthlyAccountsPdf')->name('monthly-accounts.pdf');
         Route::get('/supplier/due', 'supplierDue')->name('supplier-due');
         Route::get('/customer/due', 'customerDue')->name('customer-due');
         Route::get('/customer/full-report', 'customerFullReport')->name('customer.full-report');

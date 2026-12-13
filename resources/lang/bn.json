@@ -1718,5 +1718,10 @@
     "User Name": "ব্যবহারকারীর নাম",
     "Vehicle No": "গাড়ির নম্বর",
     "View Invoice": "ইনভয়েস দেখুন",
-    "Warranty Period": "ওয়ারেন্টির মেয়াদ"
+    "Warranty Period": "ওয়ারেন্টির মেয়াদ",
+    "Monthly Report": "মাসিক রিপোর্ট",
+    "Monthly Accounts Report": "মাসিক হিসাব বিবরণী",
+    "Download PDF": "পিডিএফ ডাউনলোড",
+    "Month": "মাস",
+    "No Expense Categories": "কোনো খরচের খাত নেই"
 }

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Backend;
 
 use App\Models\User;
 use App\Models\Brand;
+use App\Models\Branch;
 use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Category;
@@ -15,6 +17,7 @@ use Carbon\CarbonPeriod;
 use App\Models\OwnerShip;
 use App\Models\DamageItem;
 use App\Models\ReturnItem;
+use App\Models\ReturnPurchase;
 use App\Models\ReturnTbl;
 use App\Models\BankAccount;
 use App\Models\BranchBrand;
@@ -32,6 +35,7 @@ use App\Models\BranchRack;
 use Illuminate\Support\Carbon;
 use App\Models\BankTransaction;
 use App\Http\Controllers\Controller;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ReportController extends Controller
@@ -1998,5 +2002,174 @@ class ReportController extends Controller
             'totalPurchaseCost',
             'totalProfit'
         ));
+    }
+
+    /**
+     * Build Monthly Accounts Report dataset (Sales, Returns, COGS, Gross/Net Profit, Expense Categories, Purchases).
+     */
+    private function buildMonthlyAccountsData(Request $request): array
+    {
+        if ($request->filled('start_date') && $request->filled('end_date')) {
+            $sdate = Carbon::parse($request->start_date)->toDateString();
+            $edate = Carbon::parse($request->end_date)->toDateString();
+        } elseif ($request->filled('month')) {
+            $monthStart = Carbon::parse($request->month . '-01');
+            $sdate = $monthStart->copy()->startOfMonth()->toDateString();
+            $edate = $monthStart->copy()->endOfMonth()->toDateString();
+        } else {
+            $sdate = Carbon::now()->startOfMonth()->toDateString();
+            $edate = Carbon::now()->endOfMonth()->toDateString();
+        }
+
+        if ($sdate > $edate) {
+            [$sdate, $edate] = [$edate, $sdate];
+        }
+
+        $userBranchId = auth()->user()->branch_id;
+        $filterBranchId = session('branch_filter_id', null);
+        $activeBranchId = ($userBranchId == 1 && $filterBranchId)
+            ? (int) $filterBranchId
+            : ($userBranchId == 1 ? null : (int) $userBranchId);
+
+        if (auth()->user()->role_id != 1 && !auth()->user()->isSuperAdmin()) {
+            $activeBranchId = (int) auth()->user()->branch_id;
+        }
+
+        // 1. Sales, Discount on Bill, Net Sales, Cost of Goods, Gross Profit
+        //    (Uses the unified single source of truth shared with Dashboard, Sale List, Sale Report & Profit/Loss)
+        $saleSummary = Invoice::getDateRangeSaleSummary($sdate, $edate, $activeBranchId);
+        $netSales = (float) $saleSummary['total_sale'];
+        $discountOnBill = (float) $saleSummary['total_discount'];
+        $costOfGoods = (float) $saleSummary['total_cogs'];
+        $grossProfit = (float) $saleSummary['total_profit'];
+
+        // 2. Sales Return in period (respecting fake_sale_percentage)
+        $returnQuery = ReturnTbl::whereBetween('date', [$sdate, $edate])
+            ->when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId));
+
+        if ((auth()->user()->fake_sale_percentage ?? 0) > 0) {
+            $returnsCollection = $returnQuery->with('invoice')->get();
+            $realInvIds = Invoice::filterRealInvoices(
+                $returnsCollection->pluck('invoice')->filter()->unique('id')->values()
+            )->pluck('id')->all();
+
+            $salesReturn = round((float) $returnsCollection->filter(function ($rtn) use ($realInvIds) {
+                return !$rtn->invoice_id || in_array($rtn->invoice_id, $realInvIds);
+            })->sum('total_return'), 2);
+        } else {
+            $salesReturn = round((float) $returnQuery->sum('total_return'), 2);
+        }
+
+        // Gross Sales preserves exact statement identity: Sales - Discount on Bill - Sales Return = Net Sales
+        $grossSales = round($netSales + $discountOnBill + $salesReturn, 2);
+
+        // 3. Expenses grouped by ExpenseCategory
+        $expensesQuery = Expense::whereBetween('date', [$sdate, $edate])
+            ->when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId));
+        $expenses = $expensesQuery->get();
+        $expensesByCat = $expenses->groupBy('category_id');
+
+        $expenseCategories = ExpenseCategory::orderBy('id', 'asc')->get();
+        $expenseRows = [];
+        $matchedCatIds = [];
+
+        foreach ($expenseCategories as $cat) {
+            $matchedCatIds[] = $cat->id;
+            $catAmount = round((float) ($expensesByCat->get($cat->id)?->sum('amount') ?? 0), 2);
+            $expenseRows[] = [
+                'name' => $cat->name,
+                'amount' => $catAmount,
+            ];
+        }
+
+        // Include any expenses whose category was removed or null so total always reconciles
+        $uncategorizedAmt = round((float) $expenses->whereNotIn('category_id', $matchedCatIds)->sum('amount'), 2);
+        if ($uncategorizedAmt > 0) {
+            $expenseRows[] = [
+                'name' => __('Other Expenses'),
+                'amount' => $uncategorizedAmt,
+            ];
+        }
+
+        $totalExpenses = round((float) $expenses->sum('amount'), 2);
+        $netProfit = round($grossProfit - $totalExpenses, 2);
+
+        // 4. Purchase & Purchase Return
+        //    ReturnPurchaseController deducts returnAmount from purchases.total_amount and adds to return_amount,
+        //    so total_amount + return_amount gives the billed purchase before returns.
+        $grossPurchase = round((float) Purchase::whereBetween('date', [$sdate, $edate])
+            ->when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+            ->selectRaw('COALESCE(SUM(total_amount + COALESCE(return_amount, 0)), 0) as total')
+            ->value('total'), 2);
+
+        $purchaseReturn = round((float) ReturnPurchase::whereBetween('date', [$sdate, $edate])
+            ->when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+            ->sum('total_return'), 2);
+
+        $netPurchase = round($grossPurchase - $purchaseReturn, 2);
+
+        // 5. Company / Branch header metadata
+        $activeBranch = $activeBranchId ? Branch::find($activeBranchId) : null;
+        $useBranchHeader = $activeBranch
+            && !empty(trim((string) $activeBranch->shop_name))
+            && ($activeBranch->phone !== '01234567890');
+
+        $companyName = $useBranchHeader
+            ? $activeBranch->shop_name
+            : (get_setting('com_name') ?: ($activeBranch?->name ?: config('app.name', 'Company')));
+        $companyAddress = $useBranchHeader && !empty($activeBranch->address)
+            ? $activeBranch->address
+            : (get_setting('com_address') ?: '');
+        $companyPhone = $useBranchHeader && !empty($activeBranch->phone)
+            ? $activeBranch->phone
+            : (get_setting('com_phone') ?: '');
+
+        return [
+            'sdate'            => $sdate,
+            'edate'            => $edate,
+            'monthValue'       => Carbon::parse($sdate)->format('Y-m'),
+            'dateFromLabel'    => Carbon::parse($sdate)->format('d-M-Y'),
+            'dateUptoLabel'    => Carbon::parse($edate)->format('d-M-Y'),
+            'companyName'      => $companyName,
+            'companyAddress'   => $companyAddress,
+            'companyPhone'     => $companyPhone,
+            'branchName'       => $activeBranch?->name ?? __('All Branches'),
+            'currency'         => app_currency(),
+            'grossSales'       => $grossSales,
+            'discountOnBill'   => $discountOnBill,
+            'salesReturn'      => $salesReturn,
+            'netSales'         => $netSales,
+            'costOfGoods'      => $costOfGoods,
+            'grossProfit'      => $grossProfit,
+            'totalExpenses'    => $totalExpenses,
+            'netProfit'        => $netProfit,
+            'expenseRows'      => $expenseRows,
+            'grossPurchase'    => $grossPurchase,
+            'purchaseReturn'   => $purchaseReturn,
+            'netPurchase'      => $netPurchase,
+        ];
+    }
+
+    public function monthlyAccounts(Request $request)
+    {
+        if (!can_view_purchase_price()) {
+            abort(403, __('Unauthorized access.'));
+        }
+
+        $data = $this->buildMonthlyAccountsData($request);
+        return view('backend.pages.report.monthly_accounts', $data);
+    }
+
+    public function monthlyAccountsPdf(Request $request)
+    {
+        if (!can_view_purchase_price()) {
+            abort(403, __('Unauthorized access.'));
+        }
+
+        $data = $this->buildMonthlyAccountsData($request);
+        $pdf = Pdf::loadView('backend.pages.report.pdf.monthly_accounts_pdf', $data)->setPaper('a4', 'portrait');
+        $fileName = 'Monthly_Accounts_Report_' . $data['sdate'] . '_to_' . $data['edate'] . '.pdf';
+
+        return $pdf->download($fileName);
     }
 }

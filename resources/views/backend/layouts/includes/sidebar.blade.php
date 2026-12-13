@@ -1329,6 +1329,9 @@
                 @if (check_permission('report.profit-loss') && can_view_purchase_price())
                     <a href="{{ route('report.profit-loss') }}" class="{{ Route::is('report.profit-loss') ? 'active-sub' : '' }}"><i class="feather icon-dollar-sign"></i> {{ __('Profit & Loss') }}</a>
                 @endif
+                @if ((check_permission('report.monthly-accounts') || check_permission('report.profit-loss')) && can_view_purchase_price())
+                    <a href="{{ route('report.monthly-accounts') }}" class="{{ Route::is('report.monthly-accounts') ? 'active-sub' : '' }}"><i class="feather icon-file-text"></i> {{ __('Monthly Report') }}</a>
+                @endif
                 @if (check_permission('report.low.stock'))
                     <a href="{{ route('report.low.stock') }}" class="{{ Route::is('report.low.stock') ? 'active-sub' : '' }}"><i class="feather icon-alert-triangle"></i> {{ __('Low Stock') }}</a>
                 @endif

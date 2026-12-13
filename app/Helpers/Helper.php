@@ -190,6 +190,13 @@ function check_permission($routeName)
         }
     }
 
+    // 5. Fallback for monthly-accounts & its PDF route when user has monthly-accounts or profit-loss report access
+    if ($module === 'report' && $action === 'monthly-accounts') {
+        if (!empty($authUserPermissions['report']['monthly-accounts']) || !empty($authUserPermissions['report']['profit-loss'])) {
+            return true;
+        }
+    }
+
     return false;
 }
 
