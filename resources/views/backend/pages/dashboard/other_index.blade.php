@@ -163,10 +163,17 @@
                         // Handle the response (update the UI dynamically if needed)
                         // console.log('Filter applied:', response);
                         var appCur = @json(app_currency());
-                        $('#saleAmount').text(appCur + ' ' + Number(response.sale || 0).toLocaleString());
-                        $('#purchaseAmount').text(appCur + ' ' + Number(response.purchase || 0).toLocaleString());
-                        $('#expenseAmount').text(appCur + ' ' + Number(response.expense || 0).toLocaleString());
-                        $('#profitAmount').text(appCur + ' ' + Number(response.profit || 0).toLocaleString());
+                        var fmtDash = function(v) {
+                            var num = Number(v || 0);
+                            if (Math.abs(num - Math.round(num)) < 0.005) {
+                                return Math.round(num).toLocaleString('en-US', { maximumFractionDigits: 0 });
+                            }
+                            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        };
+                        $('#saleAmount').text(appCur + ' ' + fmtDash(response.sale));
+                        $('#purchaseAmount').text(appCur + ' ' + fmtDash(response.purchase));
+                        $('#expenseAmount').text(appCur + ' ' + fmtDash(response.expense));
+                        $('#profitAmount').text(appCur + ' ' + fmtDash(response.profit));
                     },
                     error: function(xhr) {
                         console.log('Error:', xhr);

@@ -150,6 +150,7 @@
                                                 ->where('branch_id', $userBranchId)
                                                 ->get();
                                         }
+                                        $productBranchName = $branch_product->map(fn($bp) => $bp->branch?->name)->filter()->unique()->implode(', ');
                                     @endphp
                                     <tr>
                                         <td class="table_data_style_left">{{ $loop->index + 1 }}</td>
@@ -199,7 +200,7 @@
                                         <td>{{ $data->selling_price }}</td>
                                         <td>
                                             <a href="#" class="btn btn-primary-rgba generated_barcode"
-                                                data-name="{{ $data->name }}" data-category="{{ $data->category?->name }}" data-code="{{ $data->barcode }}"
+                                                data-name="{{ $data->name }}" data-branch="{{ $productBranchName }}" data-category="{{ $data->category?->name }}" data-code="{{ $data->barcode }}"
                                                 data-id="{{ $data->id }}" data-dis_price="{{ $data->dis_selling_price }}" data-discount="{{ $data->discount }}" data-price="{{ $data->selling_price }}">
                                                 <i class="fa fa-barcode"></i>
                                             </a>
@@ -264,6 +265,7 @@
                 <div class="modal-body">
                     <div class="mb-3 text-center" style="padding-bottom: 15px; border-bottom: 1px solid #eee;">
                         <label class="mr-3"><input type="checkbox" class="barcode_setting" data-target=".b_company" checked> {{ __('Company') }}</label>
+                        <label class="mr-3"><input type="checkbox" class="barcode_setting" data-target=".b_branch" checked> {{ __('Branch') }}</label>
                         <label class="mr-3"><input type="checkbox" class="barcode_setting" data-target=".b_category"> {{ __('Category') }}</label>
                         <label class="mr-3"><input type="checkbox" class="barcode_setting" data-target=".b_name" checked> {{ __('Name') }}</label>
                         <label class="mr-3"><input type="checkbox" class="barcode_setting" data-target=".b_variation" checked> {{ __('Variation') }}</label>
@@ -302,6 +304,7 @@
             // Barcode button click
             $(document).on('click', '.generated_barcode', function() {
                 const name = $(this).data('name');
+                const branch = ($(this).data('branch') || '').toString().trim();
                 const category = $(this).data('category');
                 const discount = $(this).data('discount');
                 const dis_price = $(this).data('dis_price');
@@ -367,7 +370,8 @@
                             barcode += `<tr>`;
                             for (let j = 0; j < 3; j++) {
                                 barcode += `<td>
-                            <p class="b_company" style="margin-bottom:1px; line-height:9px; margin-top:5px; font-size: 11px; color:black;"><strong>${company}</strong></p>
+                            ${company ? `<p class="b_company" style="margin-bottom:1px; line-height:9px; margin-top:5px; font-size: 11px; color:black;"><strong>${company}</strong></p>` : ''}
+                            ${branch ? `<p class="b_branch" style="margin-bottom:1px; line-height:9px; margin-top:2px; font-size: 10px; text-transform: uppercase; color:black;"><strong>${branch}</strong></p>` : ''}
                             <p class="b_category" style="margin-bottom:2px; line-height:9px; margin-top:0px; font-size: 9px; color:black;"><strong>${category}</strong></p>
                             <div style="text-align: center; margin: 0;">${data}</div>
                             <p class="b_code" style="margin-bottom:2px; line-height:9px; margin-top:3px; font-size: 9px; color:black;"><strong>${full_code}</strong></p>
@@ -385,8 +389,9 @@
                     <table class="table" style="margin-bottom:0 !important;">
                         <tr>
                             <td style="border-top:0 !important;padding:0;">
-                                <p class="b_company" style="font-family: Arial, sans-serif;line-height:9px;margin-bottom:1px; font-size: 13px;margin-top:5px; font-weight: 500; text-transform: uppercase; color: black;"><strong>${company}</strong></p>
-                                 <p class="b_category" style="margin-bottom:2px; line-height:9px; margin-top:0px; font-size: 9px; color:black;"><strong>${category}</strong></p>
+                                ${company ? `<p class="b_company" style="font-family: Arial, sans-serif;line-height:9px;margin-bottom:1px; font-size: 13px;margin-top:5px; font-weight: 500; text-transform: uppercase; color: black;"><strong>${company}</strong></p>` : ''}
+                                ${branch ? `<p class="b_branch" style="font-family: Arial, sans-serif;line-height:9px;margin-bottom:2px; font-size: 11px;margin-top:2px; font-weight: 600; text-transform: uppercase; color: black;"><strong>${branch}</strong></p>` : ''}
+                                <p class="b_category" style="margin-bottom:2px; line-height:9px; margin-top:0px; font-size: 9px; color:black;"><strong>${category}</strong></p>
                                 <div style="text-align: center; margin: 0;">${data}</div>
                                 <p class="b_code" style="margin-bottom:0px; line-height:9px; margin-top:2px; font-size: 10px; color:black;"><strong>${full_code.split('').join(' ')}</strong></p>
                                 <p class="b_name" style="margin-bottom:2px; line-height:9px; margin-top:0px; font-size: 9px; color:black;"><strong>${name}</strong></p>

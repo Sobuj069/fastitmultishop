@@ -97,6 +97,13 @@ class SyncSteadfastStatus extends Command
                                             ->whereIn('serial', array_map('trim', $imeis))
                                             ->update(['status' => 1]);
                             }
+                            // Zero out invoice item remaining qty so Stock Out / Reports exclude cancelled order
+                            $item->update([
+                                'actual_main'  => 0,
+                                'actual_sub'   => 0,
+                                'actual_total' => 0,
+                                'is_return'    => 1,
+                            ]);
                         }
                     }
 
@@ -121,8 +128,11 @@ class SyncSteadfastStatus extends Command
 
                     // Update the Invoice
                     $invoice->update([
-                        'status' => 2,
-                        'order_status' => $newStatus
+                        'status'       => 2,
+                        'order_status' => $newStatus,
+                        'total_amount' => 0,
+                        'total_paid'   => 0,
+                        'total_due'    => 0,
                     ]);
                 });
                 

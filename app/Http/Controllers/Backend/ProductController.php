@@ -713,6 +713,7 @@ class ProductController extends Controller
 
         $settings = [
             'b_company' => $request->has('b_company'),
+            'b_branch' => $request->has('b_branch'),
             'b_category' => $request->has('b_category'),
             'b_name' => $request->has('b_name'),
             'b_variation' => $request->has('b_variation'),
@@ -724,8 +725,13 @@ class ProductController extends Controller
         $company = get_setting('com_name');
         $currency = get_setting('com_currency');
 
+        $userBranchId = auth()->user()->branch_id ?? null;
+        $filterBranchId = session('branch_filter_id', null);
+        $activeBranchId = ($userBranchId == 1) ? $filterBranchId : $userBranchId;
+        $activeBranchName = $activeBranchId ? (\App\Models\Branch::find($activeBranchId)?->name ?? '') : '';
+
         foreach ($productIds as $index => $productId) {
-            $product = Product::find($productId);
+            $product = Product::with('category')->find($productId);
             if (!$product) {
                 continue;
             }
@@ -737,9 +743,21 @@ class ProductController extends Controller
                 $variation = \App\Models\ProductVariation::with(['size', 'color'])->find($variationId);
             }
 
+            $branchName = $activeBranchName;
+            if (empty($branchName)) {
+                $branchName = BranchProduct::with('branch')
+                    ->where('product_id', $product->id)
+                    ->get()
+                    ->map(fn($bp) => $bp->branch?->name)
+                    ->filter()
+                    ->unique()
+                    ->implode(', ');
+            }
+
             $printItems[] = [
                 'company'   => $company,
-                'currency'   => $currency,
+                'branch'    => $branchName,
+                'currency'  => $currency,
                 'product'   => $product,
                 'variation' => $variation,
                 'qty'       => $qty,

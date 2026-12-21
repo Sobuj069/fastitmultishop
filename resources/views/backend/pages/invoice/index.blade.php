@@ -229,9 +229,11 @@
                                         $rowDisplayDate = $isDateFiltered ? ($data->display_date ?? $data->date) : $data->date;
                                         $isEditOnlyRow = $isDateFiltered && !empty($data->is_edit_adjustment_only);
 
-                                        $total_paid += $rowDisplayPaid;
-                                        $total_amt += $rowDisplayAmt;
-                                        $total_due += $rowDisplayDue;
+                                        if ((int) ($data->status ?? 0) !== 2) {
+                                            $total_paid += $rowDisplayPaid;
+                                            $total_amt += $rowDisplayAmt;
+                                            $total_due += $rowDisplayDue;
+                                        }
                                         $inv_items = $data->relationLoaded('invoiceItems')
                                             ? $data->invoiceItems
                                             : App\Models\InvoiceItem::where('invoice_id', $data->id)->get();
@@ -364,11 +366,20 @@
                                 @endforelse
                              </tbody>
                              <tfoot>
+                                 @if($invoices->lastPage() > 1)
+                                 <tr class="text-right" style="background-color: #334155;">
+                                     <td colspan="4" class="text-white"><strong>{{ __('Page Total') }}: </strong></td>
+                                     <td><strong class="text-white">{{ number_format($total_amt, 2) }}</strong></td>
+                                     <td><strong class="text-white">{{ number_format($total_paid, 2) }}</strong></td>
+                                     <td><strong class="text-white">{{ number_format($total_due, 2) }}</strong></td>
+                                     <td colspan="2"></td>
+                                 </tr>
+                                 @endif
                                  <tr class="text-right header_bg">
                                      <td colspan="4" class="header_style_left text-white "><strong>{{ __('Total') }}: </strong></td>
-                                     <td> <strong class="text-white ">{{ number_format($total_amt, 2) }} </strong></td>
-                                     <td> <strong class="text-white ">{{ number_format($total_paid, 2) }} </strong></td>
-                                     <td> <strong class="text-white ">{{ number_format($total_due, 2) }} </strong></td>
+                                     <td> <strong class="text-white ">{{ number_format($grand_total_amt ?? $total_amt, 2) }} </strong></td>
+                                     <td> <strong class="text-white ">{{ number_format($grand_total_paid ?? $total_paid, 2) }} </strong></td>
+                                     <td> <strong class="text-white ">{{ number_format($grand_total_due ?? $total_due, 2) }} </strong></td>
                                      <td colspan="2" class="header_style_right"></td>
                                  </tr>
                              </tfoot>

@@ -66,10 +66,11 @@ class InvoiceController extends Controller
         $data['allCustomer'] = $custQuery->get();
         $data['allSupplier'] = \App\Models\Supplier::get();
 
-        if ($filterBranchId) {
-            $productIds = BranchProduct::where('branch_id', $filterBranchId)->pluck('product_id');
+        $activeBranchId = ($userBranchId == 1) ? $filterBranchId : $userBranchId;
+        if ($activeBranchId) {
+            $productIds = BranchProduct::where('branch_id', $activeBranchId)->pluck('product_id');
             $data['allProduct'] = Product::whereIn('id', $productIds)->orderBy('id', 'desc')->get();
-            $query->where('branch_id', $filterBranchId);
+            $query->where('branch_id', $activeBranchId);
         } else {
             $data['allProduct'] = Product::orderBy('id', 'desc')->get();
         }
@@ -165,6 +166,20 @@ class InvoiceController extends Controller
                 })
                 ->values();
         }
+
+        // Compute grand totals across ALL matching invoices (not just the current page) so Sale List matches Dashboard
+        $activeForTotals = $filtered->filter(function ($inv) {
+            return (int) ($inv->status ?? 0) !== 2;
+        });
+        $data['grand_total_amt'] = round((float) $activeForTotals->sum(function ($inv) use ($hasDateFilter) {
+            return $hasDateFilter ? (float) ($inv->attributed_amount ?? $inv->total_amount) : (float) $inv->total_amount;
+        }), 2);
+        $data['grand_total_paid'] = round((float) $activeForTotals->sum(function ($inv) use ($hasDateFilter) {
+            return $hasDateFilter ? (float) ($inv->attributed_paid ?? $inv->total_paid) : (float) $inv->total_paid;
+        }), 2);
+        $data['grand_total_due'] = round((float) $activeForTotals->sum(function ($inv) use ($hasDateFilter) {
+            return $hasDateFilter ? (float) ($inv->attributed_due ?? $inv->total_due) : (float) $inv->total_due;
+        }), 2);
 
         $currentPage = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
         $perPage = 20;
@@ -1195,8 +1210,10 @@ class InvoiceController extends Controller
 
         foreach ($rawItems->groupBy(fn($i) => $i->product_id . '_' . ($i->product_variation_id ?? 0)) as $group) {
             $first = clone $group->first();
-            $first->main_qty = $group->sum('main_qty');
-            $first->sub_qty = $group->sum('sub_qty');
+            $rawMain = (float) $group->sum('main_qty');
+            $rawSub  = (float) $group->sum('sub_qty');
+            $first->main_qty = abs($rawMain - round($rawMain)) < 0.02 ? (float) round($rawMain) : round($rawMain, 2);
+            $first->sub_qty  = abs($rawSub - round($rawSub)) < 0.02 ? (float) round($rawSub) : round($rawSub, 2);
             $first->product_discount = $group->sum(fn($i) => $i->discount_amount ?? 0);
             $first->subtotal = $group->sum('subtotal');
             $first->inv_subtotal = $group->sum('inv_subtotal');
@@ -1503,12 +1520,15 @@ class InvoiceController extends Controller
                                 ->update(['status' => 1]);
                 }
                 
-                $product = Product::find($oldItem->product_id);
+                $product = Product::with('unit.related_unit')->find($oldItem->product_id);
                 if ($product && $product->is_service == 0) {
+                    $oldMain = (float) ($oldItem->actual_main ?? $oldItem->main_qty ?? 0);
+                    $oldSub  = (float) ($oldItem->actual_sub ?? $oldItem->sub_qty ?? 0);
                     if ($product->unit && $product->unit->related_unit != null) {
-                        $oldQty = ($oldItem->main_qty * $product->unit->related_value) + ($oldItem->sub_qty ?? 0);
+                        $factor = ((float) $product->unit->related_value > 0) ? (float) $product->unit->related_value : 1.0;
+                        $oldQty = ($oldMain * $factor) + $oldSub;
                     } else {
-                        $oldQty = $oldItem->main_qty;
+                        $oldQty = $oldMain;
                     }
                     restoreToFIFO($product->id, $oldQty, $oldItem->product_variation_id, $invoice->branch_id);
                 }
@@ -1940,7 +1960,31 @@ class InvoiceController extends Controller
         $item = InvoiceItem::where('id', $id)->first();
 
         DB::transaction(function () use ($request, $item) {
-            $item->delete();
+            if ($item) {
+                $product = Product::with('unit.related_unit')->find($item->product_id);
+                if ($product && $product->is_service == 0) {
+                    $remMain = (float) ($item->actual_main ?? $item->main_qty ?? 0);
+                    $remSub  = (float) ($item->actual_sub ?? $item->sub_qty ?? 0);
+                    if ($product->unit && $product->unit->related_unit != null) {
+                        $factor = ((float) $product->unit->related_value > 0) ? (float) $product->unit->related_value : 1.0;
+                        $restoreQty = ($remMain * $factor) + $remSub;
+                    } else {
+                        $restoreQty = $remMain;
+                    }
+                    if ($restoreQty > 0) {
+                        restoreToFIFO($product->id, $restoreQty, $item->product_variation_id, $item->branch_id);
+                    }
+                }
+                if ($item->imei) {
+                    $imeis = $this->parseImeis($item->imei);
+                    if (!empty($imeis)) {
+                        SerialNumber::where('product_id', $item->product_id)
+                            ->whereIn('serial', array_map('trim', $imeis))
+                            ->update(['status' => 1]);
+                    }
+                }
+                $item->delete();
+            }
 
             $main_qty = $request->rtn_main;
             $rate = $request->rate;
@@ -2020,14 +2064,17 @@ class InvoiceController extends Controller
                                 ->update(['status' => 1]);
                 }
                 
-                $product = Product::find($oldItem->product_id);
+                $product = Product::with('unit.related_unit')->find($oldItem->product_id);
                 $variationId = $oldItem->product_variation_id;
                 if ($product && $product->is_service == 0) {
+                    $oldMain = (float) ($oldItem->actual_main ?? $oldItem->main_qty ?? 0);
+                    $oldSub  = (float) ($oldItem->actual_sub ?? $oldItem->sub_qty ?? 0);
                     // Convert to base qty
                     if ($product->unit && $product->unit->related_unit == null) {
-                        $oldQty = $oldItem->main_qty;
+                        $oldQty = $oldMain;
                     } else {
-                        $oldQty = ($oldItem->main_qty * ($product->unit->related_value ?? 1)) + ($oldItem->sub_qty ?? 0);
+                        $factor = ($product->unit && (float) $product->unit->related_value > 0) ? (float) $product->unit->related_value : 1.0;
+                        $oldQty = ($oldMain * $factor) + $oldSub;
                     }
                     restoreToFIFO($product->id, $oldQty, $variationId, $invoice->branch_id);
                 }
@@ -2789,29 +2836,38 @@ class InvoiceController extends Controller
         $invoice_item->branch_id = $invoice->branch_id;
         $invoice_item->imei = !empty($selectedImeis) ? implode("\n", $selectedImeis) : null;
 
-        $invoice_item->main_qty = $mainQty;
-        $invoice_item->sub_qty = $subQty ?? 0;
-        $invoice_item->actual_main = $mainQty;
-        $invoice_item->actual_sub = $subQty ?? 0;
-
-        $conversion_val = ($find_unit_id && $find_unit_id->unit && $find_unit_id->unit->related_value) ? (float)$find_unit_id->unit->related_value : 1;
-        if ($conversion_val <= 0) $conversion_val = 1;
-
-        if ($find_unit_id && $find_unit_id->unit && $find_unit_id->unit->related_unit != null) {
-            $calcQty = (float)$mainQty + ((float)($subQty ?? 0) / $conversion_val);
-        } else {
-            $calcQty = (float)$mainQty;
+        if ($find_unit_id && (int) $find_unit_id->imei === 1 && !empty($selectedImeis)) {
+            $mainQty = count($selectedImeis);
+            $subQty = 0;
         }
 
-        $lineSubtotal = ((float)$rateVal * $calcQty) - (float)$discountVal;
+        $hasSubUnit = ($find_unit_id && $find_unit_id->unit && $find_unit_id->unit->related_unit != null);
+        $conversion_val = ($hasSubUnit && (float) $find_unit_id->unit->related_value > 0)
+            ? (float) $find_unit_id->unit->related_value
+            : 1.0;
+
+        $invoice_item->main_qty = $mainQty;
+        $invoice_item->sub_qty = $hasSubUnit ? ($subQty ?? 0) : 0;
+        $invoice_item->actual_main = $mainQty;
+        $invoice_item->actual_sub = $hasSubUnit ? ($subQty ?? 0) : 0;
+
+        if ($hasSubUnit) {
+            $calcQty = (float) $mainQty + ((float) ($subQty ?? 0) / $conversion_val);
+        } else {
+            $calcQty = (float) $mainQty;
+        }
+
+        $lineSubtotal = ((float) $rateVal * $calcQty) - (float) $discountVal;
         $invoice_item->subtotal = $lineSubtotal;
         $invoice_item->actual_total = $lineSubtotal;
         $invoice_item->inv_subtotal = $lineSubtotal;
 
         if ($find_unit_id && $find_unit_id->is_service == 0) {
-            $main = $mainQty * $conversion_val;
-            $sub = (float)($subQty ?? 0);
-            $saleQty = $main + $sub;
+            if ($hasSubUnit) {
+                $saleQty = ((float) $mainQty * $conversion_val) + (float) ($subQty ?? 0);
+            } else {
+                $saleQty = (float) $mainQty;
+            }
 
             $invoice_item->pur_subtotal = calculateUnitPriceUsingFIFO($product_id, $saleQty, $variation_id, $invoice->branch_id);
         } else {

@@ -39,26 +39,18 @@
         $filterBranchId = session('branch_filter_id', null);
         $branchIdForQuery = ($userBranchId == 1 && $filterBranchId) ? $filterBranchId : ($userBranchId == 1 ? null : $userBranchId);
 
-        $invoiceQuery = App\Models\Invoice::query();
-        $total_return_query = App\Models\ReturnTbl::query();
-        $total_purchase_query = App\Models\Purchase::query();
-        $return_purchase_query = App\Models\ReturnPurchase::query();
         $baseQuery = App\Models\Invoice::where('sale_type', 'Online');
-        $top_selling_query = App\Models\InvoiceItem::select('product_id', \DB::raw('SUM(main_qty) as total_qty'));
+        $top_selling_query = App\Models\InvoiceItem::select('product_id', \DB::raw('SUM(actual_main) as total_qty'))
+            ->whereHas('invoice', function ($q) {
+                $q->whereNull('status')->orWhere('status', '!=', 2);
+            });
 
         if ($branchIdForQuery) {
-            $invoiceQuery->where('branch_id', $branchIdForQuery);
-            $total_return_query->where('branch_id', $branchIdForQuery);
-            $total_purchase_query->where('branch_id', $branchIdForQuery);
-            $return_purchase_query->where('branch_id', $branchIdForQuery);
             $baseQuery->where('branch_id', $branchIdForQuery);
             $top_selling_query->where('branch_id', $branchIdForQuery);
         }
 
-        $total_invoice = App\Models\Invoice::getFakeSum($invoiceQuery, 'total_amount');
-        $total_return = $total_return_query->sum('total_return');
-        $total_purchase = $total_purchase_query->sum('total_amount');
-        $return_purchase = $return_purchase_query->sum('total_return');
+        $total_invoice = $total_sale;
         $currency = app_currency();
 
         // Order Summary Counts
@@ -163,7 +155,7 @@
                         <div>
                             <h4 class="text-2xl font-bold text-slate-800 dark:text-white flex items-baseline">
                                 <span class="text-base font-medium text-slate-400 mr-1">{{ $currency }}</span>
-                                <span>{{ number_format($total_invoice, 0) }}</span>
+                                <span>{{ format_stock_total($total_invoice) }}</span>
                             </h4>
                             <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mt-1">{{ __('Total Sale') }}<br>{{ __('Amount') }}</p>
                         </div>
@@ -184,7 +176,7 @@
                         <div>
                             <h4 class="text-2xl font-bold text-slate-800 dark:text-white flex items-baseline">
                                 <span class="text-base font-medium text-slate-400 mr-1">{{ $currency }}</span>
-                                <span id="saleAmount">{{ number_format($data['sale'], 0) }}</span>
+                                <span id="saleAmount">{{ format_stock_total($data['sale']) }}</span>
                             </h4>
                             <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mt-1"><span class="filterName">{{ __('Today') }}</span> {{ __('Sale') }}</p>
                         </div>
@@ -209,7 +201,7 @@
                         <div>
                             <h4 class="text-2xl font-bold text-slate-800 dark:text-white flex items-baseline">
                                 <span class="text-base font-medium text-slate-400 mr-1">{{ $currency }}</span>
-                                <span id="purchaseAmount">{{ number_format($data['purchase'], 0) }}</span>
+                                <span id="purchaseAmount">{{ format_stock_total($data['purchase']) }}</span>
                             </h4>
                             <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mt-1"><span class="filterName">{{ __('Today') }}</span> {{ __('Purchase') }}</p>
                         </div>
@@ -234,7 +226,7 @@
                         <div>
                             <h4 class="text-2xl font-bold text-slate-800 dark:text-white flex items-baseline">
                                 <span class="text-base font-medium text-slate-400 mr-1">{{ $currency }}</span>
-                                <span id="expenseAmount">{{ number_format($data['expense'], 0) }}</span>
+                                <span id="expenseAmount">{{ format_stock_total($data['expense']) }}</span>
                             </h4>
                             <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mt-1"><span class="filterName">{{ __('Today') }}</span> {{ __('Expense') }}</p>
                         </div>
@@ -259,7 +251,7 @@
                         <div>
                             <h4 class="text-2xl font-bold text-slate-800 dark:text-white flex items-baseline">
                                 <span class="text-base font-medium text-slate-400 mr-1">{{ $currency }}</span>
-                                <span id="profitAmount">{{ number_format($data['profit'], 0) }}</span>
+                                <span id="profitAmount">{{ format_stock_total($data['profit']) }}</span>
                             </h4>
                             <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mt-1"><span class="filterName">{{ __('Today') }}</span> {{ __('Profit') }}</p>
                         </div>
@@ -385,7 +377,7 @@
                             <span class="text-slate-800 dark:text-white font-semibold text-sm">{{ __('Total Sale Amount') }}</span>
                         </div>
                         <div class="flex flex-col items-start">
-                            <span class="text-emerald-600 dark:text-emerald-400 font-bold">{{ $currency }} {{ number_format($total_sale, 0) }}</span>
+                            <span class="text-emerald-600 dark:text-emerald-400 font-bold">{{ $currency }} {{ format_stock_total($total_sale) }}</span>
                         </div>
                     </a>
 
@@ -501,19 +493,9 @@
                             @forelse ($top_selling_products as $item)
                                 @php
                                     $product = $item->product;
-                                    if ($product) {
-                                        $purchase = (float) purchased_qty($product);
-                                        $sale     = (float) invoiced_qty($product);
-                                        $sale_ret = (float) returned_qty($product);
-                                        $pur_ret  = (float) return_pur_qty($product);
-                                        $damage   = (float) damaged_qty($product);
-                                        $adjust_in_total = (float) adjust_in($product);
-                                        $adjust_out_total = (float) adjust_out($product);
-
-                                        $stock = $purchase - $sale + $adjust_in_total - $adjust_out_total - $pur_ret - $damage;
-                                    } else {
-                                        $stock = 0;
-                                    }
+                                    $stockLabel = $product ? product_stock($product) : '0 pcs';
+                                    $rawSaleQty = (float) ($item->total_qty ?? 0);
+                                    $cleanSaleQty = abs($rawSaleQty - round($rawSaleQty)) < 0.01 ? (float) round($rawSaleQty) : round($rawSaleQty, 2);
                                 @endphp
                                 <tr>
                                     <td class="py-2.5 px-4 font-bold">{{ $loop->iteration }}</td>
@@ -535,10 +517,10 @@
                                         </span>
                                     </td>
                                     <td class="py-2.5 px-4 font-bold text-indigo-600 dark:text-indigo-400 text-sm">
-                                        {{ number_format($stock, 0) }} pcs
+                                        {{ $stockLabel }}
                                     </td>
                                     <td class="py-2.5 px-4 font-bold text-emerald-600 dark:text-emerald-400 text-sm">
-                                        {{ number_format($item->total_qty, 0) }} pcs
+                                        {{ format_stock_total($cleanSaleQty) }} {{ $product?->unit?->name ?? 'pcs' }}
                                     </td>
                                     <td class="py-2.5 px-4 font-extrabold text-slate-800 dark:text-white text-sm">
                                         {{ $currency }}{{ number_format($product?->selling_price ?? 0, 2) }}
@@ -679,10 +661,17 @@
                         filter: selectedFilter
                     },
                     success: function(response) {
-                        $('#saleAmount').text(Number(response.sale || 0).toLocaleString());
-                        $('#purchaseAmount').text(Number(response.purchase || 0).toLocaleString());
-                        $('#expenseAmount').text(Number(response.expense || 0).toLocaleString());
-                        $('#profitAmount').text(Number(response.profit || 0).toLocaleString());
+                        const fmtDash = function(v) {
+                            const num = Number(v || 0);
+                            if (Math.abs(num - Math.round(num)) < 0.005) {
+                                return Math.round(num).toLocaleString('en-US', { maximumFractionDigits: 0 });
+                            }
+                            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        };
+                        $('#saleAmount').text(fmtDash(response.sale));
+                        $('#purchaseAmount').text(fmtDash(response.purchase));
+                        $('#expenseAmount').text(fmtDash(response.expense));
+                        $('#profitAmount').text(fmtDash(response.profit));
                     },
                     error: function(xhr) {
                         console.error('Error:', xhr);

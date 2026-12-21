@@ -212,7 +212,7 @@
                             <div class="kpi-item" style="border-left: 4px solid #10b981; padding-left: 12px; min-width: 90px;">
                                 <div class="kpi-label">{{ __('TOTAL STOCK IN') }}</div>
                                 <div class="kpi-value" style="color: #10b981;">
-                                    {{ number_format($grand_purchase, 0) }}
+                                    {{ format_stock_total($grand_purchase) }}
                                 </div>
                             </div>
 
@@ -220,7 +220,7 @@
                             <div class="kpi-item" style="border-left: 4px solid #0284c7; padding-left: 12px; min-width: 90px;">
                                 <div class="kpi-label">{{ __('TOTAL TRANSFER') }}</div>
                                 <div class="kpi-value" style="color: #0284c7;">
-                                    {{ number_format($grand_transfer ?? 0, 0) }}
+                                    {{ format_stock_total($grand_transfer ?? 0) }}
                                 </div>
                             </div>
 
@@ -228,7 +228,7 @@
                             <div class="kpi-item" style="border-left: 4px solid #06b6d4; padding-left: 12px; min-width: 90px;">
                                 <div class="kpi-label">{{ __('TOTAL RECEIVE') }}</div>
                                 <div class="kpi-value" style="color: #06b6d4;">
-                                    {{ number_format($grand_receive ?? 0, 0) }}
+                                    {{ format_stock_total($grand_receive ?? 0) }}
                                 </div>
                             </div>
 
@@ -236,7 +236,7 @@
                             <div class="kpi-item" style="border-left: 4px solid #ef4444; padding-left: 12px; min-width: 90px;">
                                 <div class="kpi-label">{{ __('TOTAL STOCK OUT') }}</div>
                                 <div class="kpi-value" style="color: #ef4444;">
-                                    {{ number_format($grand_sale, 0) }}
+                                    {{ format_stock_total($grand_sale) }}
                                 </div>
                             </div>
 
@@ -244,7 +244,7 @@
                             <div class="kpi-item" style="border-left: 4px solid #f59e0b; padding-left: 12px; min-width: 90px;">
                                 <div class="kpi-label">{{ __('TOTAL RETURN') }}</div>
                                 <div class="kpi-value" style="color: #f59e0b;">
-                                    {{ number_format(($grand_sale_ret ?? 0) + ($grand_pur_ret ?? 0), 0) }}
+                                    {{ format_stock_total(($grand_sale_ret ?? 0) + ($grand_pur_ret ?? 0)) }}
                                 </div>
                             </div>
 
@@ -252,7 +252,7 @@
                             <div class="kpi-item" style="border-left: 4px solid #64748b; padding-left: 12px; min-width: 90px;">
                                 <div class="kpi-label">{{ __('TOTAL DAMAGE') }}</div>
                                 <div class="kpi-value" style="color: #60a5fa;">
-                                    {{ number_format($grand_damage ?? 0, 0) }}
+                                    {{ format_stock_total($grand_damage ?? 0) }}
                                 </div>
                             </div>
 
@@ -263,7 +263,7 @@
                             <div class="kpi-item text-center" style="min-width: 100px;">
                                 <div class="kpi-label text-muted" style="font-size: 12px; font-weight: 600; text-transform: none;">{{ __('Total Qty:') }}</div>
                                 <div class="kpi-value text-slate-800 dark:text-white" style="color: #1e293b;">
-                                    {{ number_format($grand_stock_qty, 0) }} <span style="font-size: 16px; font-weight: 700;">{{ __('Pcs') }}</span>
+                                    {{ format_stock_total($grand_stock_qty) }} <span style="font-size: 16px; font-weight: 700;">{{ __('Pcs') }}</span>
                                 </div>
                             </div>
 
@@ -313,6 +313,8 @@
                             <tbody>
                                 @php
                                     $row_purchase = 0;
+                                    $row_transfer = 0;
+                                    $row_receive = 0;
                                     $row_sale = 0;
                                     $row_sale_ret = 0;
                                     $row_pur_ret = 0;
@@ -336,15 +338,17 @@
                                         $return_pur_qty = return_pur_qty($data);
                                         // dd($stock_qty);
 
-                                        $row_purchase += (float) $purchased_qty;
-                                        $row_sale     += (float) $invoiced_qty;
-                                        $row_sale_ret += (float) $returned_qty;
-                                        $row_pur_ret  += (float) $return_pur_qty;
-                                        $row_damage   += (float) $damaged_qty;
-                                        $row_adjust_in_total   += (float) $adjust_in;
-                                        $row_adjust_out_total   += (float) $adjust_out;
+                                        $row_purchase += parse_stock_qty_number($purchased_qty, $data);
+                                        $row_transfer += parse_stock_qty_number($stock_transfer_qty, $data);
+                                        $row_receive  += parse_stock_qty_number($stock_receive_qty, $data);
+                                        $row_sale     += parse_stock_qty_number($invoiced_qty, $data);
+                                        $row_sale_ret += parse_stock_qty_number($returned_qty, $data);
+                                        $row_pur_ret  += parse_stock_qty_number($return_pur_qty, $data);
+                                        $row_damage   += parse_stock_qty_number($damaged_qty, $data);
+                                        $row_adjust_in_total   += parse_stock_qty_number($adjust_in, $data);
+                                        $row_adjust_out_total   += parse_stock_qty_number($adjust_out, $data);
                                         
-                                        $row_factor = ($data->unit && $data->unit->related_value) ? (float)$data->unit->related_value : 1;
+                                        $row_factor = ($data->unit && $data->unit->related_unit != null && $data->unit->related_value > 0) ? (float)$data->unit->related_value : 1;
                                         if ($row_factor <= 0) $row_factor = 1;
                                         $row_stock_qty += (product_fake_stock_val($data) / $row_factor);
                                     @endphp
@@ -821,29 +825,29 @@
                             <tfoot>
                                 <tr class="header_bg text-white">
                                     <td colspan="{{ env('APP_SUB_CATEGORY') == 'yes' ? 4 : 3 }}"><strong class="text-white"> {{ __('Page Total') }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($row_purchase) }}</strong></td>
-                                    <td><strong class="text-white">0</strong></td>
-                                    <td><strong class="text-white">0</strong></td>
-                                    <td><strong class="text-white">{{ number_format($row_sale) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($row_sale_ret) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($row_pur_ret) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($row_damage) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($row_adjust_in_total) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($row_adjust_out_total) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($row_stock_qty) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_purchase) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_transfer) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_receive) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_sale) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_sale_ret) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_pur_ret) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_damage) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_adjust_in_total) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_adjust_out_total) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($row_stock_qty) }}</strong></td>
                                 </tr>
                                 <tr class="header_bg text-white">
                                     <td colspan="{{ env('APP_SUB_CATEGORY') == 'yes' ? 4 : 3 }}"><strong class="text-white">{{ __('Total') }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($grand_purchase) }}</strong></td>
-                                    <td><strong class="text-white">0</strong></td>
-                                    <td><strong class="text-white">0</strong></td>
-                                    <td><strong class="text-white">{{ number_format($grand_sale) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($grand_sale_ret) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($grand_pur_ret) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($grand_damage) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($grand_adjust_in_total) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($grand_adjust_out_total) }}</strong></td>
-                                    <td><strong class="text-white">{{ number_format($grand_stock_qty) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_purchase) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_transfer ?? 0) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_receive ?? 0) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_sale) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_sale_ret) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_pur_ret) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_damage) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_adjust_in_total) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_adjust_out_total) }}</strong></td>
+                                    <td><strong class="text-white">{{ format_stock_total($grand_stock_qty) }}</strong></td>
                                 </tr>
                             </tfoot>
                         </table>

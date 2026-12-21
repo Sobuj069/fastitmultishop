@@ -343,6 +343,9 @@
                                             <input type="checkbox" name="b_company" checked> {{ __('Company') }}
                                         </label>
                                         <label class="setting-chip checked">
+                                            <input type="checkbox" name="b_branch" checked> {{ __('Branch') }}
+                                        </label>
+                                        <label class="setting-chip checked">
                                             <input type="checkbox" name="b_category" checked> {{ __('Category') }}
                                         </label>
                                         <label class="setting-chip checked">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Models\User;
+use App\Models\Asset;
 use App\Models\Brand;
 use App\Models\Branch;
 use App\Models\Expense;
@@ -33,6 +34,7 @@ use App\Models\BranchCategory;
 use App\Models\Rack;
 use App\Models\BranchRack;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use App\Models\BankTransaction;
 use App\Http\Controllers\Controller;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -147,15 +149,15 @@ class ReportController extends Controller
         $branchIdForStock = ($userBranchId == 1 && $filterBranchId) ? $filterBranchId : ($userBranchId == 1 ? null : $userBranchId);
 
         foreach ($allProducts as $product) {
-            $purchase = (float) purchased_qty($product);
-            $sale     = (float) invoiced_qty($product);
-            $transfer = (float) stock_transfer_qty($product);
-            $receive  = (float) stock_receive_qty($product);
-            $sale_ret = (float) returned_qty($product);
-            $pur_ret  = (float) return_pur_qty($product);
-            $damage   = (float) damaged_qty($product);
-            $adjust_in_total = (float) adjust_in($product);
-            $adjust_out_total = (float) adjust_out($product);
+            $purchase = parse_stock_qty_number(purchased_qty($product), $product);
+            $sale     = parse_stock_qty_number(invoiced_qty($product), $product);
+            $transfer = parse_stock_qty_number(stock_transfer_qty($product), $product);
+            $receive  = parse_stock_qty_number(stock_receive_qty($product), $product);
+            $sale_ret = parse_stock_qty_number(returned_qty($product), $product);
+            $pur_ret  = parse_stock_qty_number(return_pur_qty($product), $product);
+            $damage   = parse_stock_qty_number(damaged_qty($product), $product);
+            $adjust_in_total = parse_stock_qty_number(adjust_in($product), $product);
+            $adjust_out_total = parse_stock_qty_number(adjust_out($product), $product);
 
             $factor = ($product->unit && $product->unit->related_unit != null && $product->unit->related_value > 0)
                 ? (float) $product->unit->related_value
@@ -2171,5 +2173,214 @@ class ReportController extends Controller
         $fileName = 'Monthly_Accounts_Report_' . $data['sdate'] . '_to_' . $data['edate'] . '.pdf';
 
         return $pdf->download($fileName);
+    }
+
+    /**
+     * Balance Sheet Report (Liabilities, Assets, and Profit & Loss A/C).
+     */
+    public function balanceSheet(Request $request)
+    {
+        if (!can_view_purchase_price()) {
+            abort(403, __('Unauthorized access.'));
+        }
+
+        $userBranchId = auth()->user()->branch_id;
+        $filterBranchId = session('branch_filter_id', null);
+        $activeBranchId = ($userBranchId == 1 && $filterBranchId)
+            ? (int) $filterBranchId
+            : ($userBranchId == 1 ? null : (int) $userBranchId);
+
+        if (auth()->user()->role_id != 1 && !auth()->user()->isSuperAdmin()) {
+            $activeBranchId = (int) auth()->user()->branch_id;
+        }
+
+        // ===== 1. LIABILITIES =====
+        // Capital Account: Owner deposits minus owner withdrawals
+        $ownerDeposit = (float) BankTransaction::where('trans_type', 'deposit')
+            ->where('pay_type', 'ownpay')
+            ->when($activeBranchId, function ($q) use ($activeBranchId) {
+                $q->where(function ($sub) use ($activeBranchId) {
+                    $sub->where('branch_id', $activeBranchId);
+                    if ($activeBranchId === 1) {
+                        $sub->orWhereNull('branch_id');
+                    }
+                });
+            })
+            ->sum('amount');
+
+        $ownerWithdraw = (float) BankTransaction::where('trans_type', 'withdraw')
+            ->where('pay_type', 'ownwith')
+            ->when($activeBranchId, function ($q) use ($activeBranchId) {
+                $q->where(function ($sub) use ($activeBranchId) {
+                    $sub->where('branch_id', $activeBranchId);
+                    if ($activeBranchId === 1) {
+                        $sub->orWhereNull('branch_id');
+                    }
+                });
+            })
+            ->sum('amount');
+
+        $capitalAccount = round($ownerDeposit - $ownerWithdraw, 2);
+
+        // Supplier Payable: Purchase dues + net opening payable balances of suppliers
+        $purchaseDue = (float) Purchase::when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+            ->where(function ($q) {
+                $q->whereNull('is_transfer')->orWhere('is_transfer', 0);
+            })
+            ->sum('total_due');
+
+        $supplierOpeningDue = 0.0;
+        $suppliers = Supplier::when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+            ->where(function ($q) {
+                $q->where('due_amount', '>', 0)->orWhere('advance_amount', '>', 0);
+            })
+            ->get();
+        foreach ($suppliers as $supplier) {
+            $openBal = (float) open_balance_supplier($supplier->id, (float) ($supplier->due_amount ?? 0), (float) ($supplier->advance_amount ?? 0));
+            if ($openBal > 0) {
+                $supplierOpeningDue += $openBal;
+            }
+        }
+        $supplierPayable = round($purchaseDue + $supplierOpeningDue, 2);
+
+        // Order Advance & Loan Liabilities (reserved accounting heads, 0.00 unless recorded)
+        $orderAdvance = 0.00;
+        $plainLoanLiabilities = 0.00;
+        $ccLoan = 0.00;
+        $termLoan = 0.00;
+
+        $totalLiabilities = round(
+            $capitalAccount
+            + $supplierPayable
+            + $orderAdvance
+            + $plainLoanLiabilities
+            + $ccLoan
+            + $termLoan,
+            2
+        );
+
+        // ===== 2. ASSETS =====
+        // Fixed Assets: Total recorded fixed assets purchase cost * quantity
+        $fixedAssets = round((float) Asset::when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+            ->sum(DB::raw('purchase_cost * quantity')), 2);
+
+        // Stock Value: Current available stock valued at FIFO purchase cost
+        if ($activeBranchId) {
+            $productIds = BranchProduct::where('branch_id', $activeBranchId)->pluck('product_id');
+            $stockProducts = Product::whereIn('id', $productIds)
+                ->where('is_service', 0)
+                ->with('unit.related_unit')
+                ->get();
+        } else {
+            $stockProducts = Product::where('is_service', 0)
+                ->with('unit.related_unit')
+                ->get();
+        }
+
+        $stockValue = 0.0;
+        foreach ($stockProducts as $product) {
+            $fakeStockQty = product_fake_stock_val($product, $activeBranchId);
+            if ($fakeStockQty <= 0) {
+                continue;
+            }
+            $factor = ($product->unit && $product->unit->related_unit != null && $product->unit->related_value > 0)
+                ? (float) $product->unit->related_value
+                : 1.0;
+            $unitCost = product_purchase_unit_cost($product, $activeBranchId) / $factor;
+            $stockValue += ($fakeStockQty * $unitCost);
+        }
+        $stockValue = round($stockValue, 2);
+
+        // Customer Receivable: Active invoice dues + net opening customer receivables
+        $invoiceDueQuery = Invoice::when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId));
+        $invoiceDue = (float) Invoice::getFakeSum($invoiceDueQuery, 'total_due');
+
+        $customerOpeningDue = 0.0;
+        $customers = Customer::when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+            ->where('due_amount', '>', 0)
+            ->get();
+        foreach ($customers as $customer) {
+            $openBal = (float) open_balance_customer($customer->id, (float) ($customer->due_amount ?? 0));
+            if ($openBal > 0) {
+                $customerOpeningDue += $openBal;
+            }
+        }
+        $customerReceivable = round($invoiceDue + $customerOpeningDue, 2);
+
+        // Plain Loan Assets (reserved accounting head, 0.00 unless recorded)
+        $plainLoanAssets = 0.00;
+
+        // Bank Balance vs Cash in Hand
+        $bankBalance = 0.0;
+        $cashInHand = 0.0;
+        $bankAccounts = BankAccount::where('status', 1)->get();
+
+        foreach ($bankAccounts as $account) {
+            $openBal = (float) ($account->opening_balance ?? 0);
+            $deposit = (float) BankTransaction::where('trans_type', 'deposit')
+                ->where('bank_id', $account->id)
+                ->when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+                ->sum('amount');
+            $withdraw = (float) BankTransaction::where('trans_type', 'withdraw')
+                ->where('bank_id', $account->id)
+                ->when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+                ->sum('amount');
+            $transferIn = (float) BankTransaction::where('trans_type', 'transfer')
+                ->where('to_bank_id', $account->id)
+                ->when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+                ->sum('amount');
+            $transferOut = (float) BankTransaction::where('trans_type', 'transfer')
+                ->where('from_bank_id', $account->id)
+                ->when($activeBranchId, fn($q) => $q->where('branch_id', $activeBranchId))
+                ->sum('amount');
+
+            $balance = ($openBal + $deposit + $transferIn) - ($withdraw + $transferOut);
+
+            $nameLower = strtolower(trim((string) $account->bank_name));
+            if ((int) $account->id === 1 || $nameLower === 'cash' || str_starts_with($nameLower, 'cash ')) {
+                $cashInHand += $balance;
+            } else {
+                $bankBalance += $balance;
+            }
+        }
+        $bankBalance = round($bankBalance, 2);
+        $cashInHand = round($cashInHand, 2);
+
+        $totalAssets = round(
+            $fixedAssets
+            + $stockValue
+            + $customerReceivable
+            + $plainLoanAssets
+            + $bankBalance
+            + $cashInHand,
+            2
+        );
+
+        // Profit & Loss A/C = Total Assets - Total Liabilities
+        $profitAndLossAc = round($totalAssets - $totalLiabilities, 2);
+
+        $reportDate = Carbon::now()->format('d. m. Y');
+        $activeBranch = $activeBranchId ? Branch::find($activeBranchId) : null;
+        $branchName = $activeBranch?->name ?? __('All Branches');
+
+        return view('backend.pages.report.balance_sheet', compact(
+            'reportDate',
+            'branchName',
+            'capitalAccount',
+            'supplierPayable',
+            'orderAdvance',
+            'plainLoanLiabilities',
+            'ccLoan',
+            'termLoan',
+            'totalLiabilities',
+            'fixedAssets',
+            'stockValue',
+            'customerReceivable',
+            'plainLoanAssets',
+            'bankBalance',
+            'cashInHand',
+            'totalAssets',
+            'profitAndLossAc'
+        ));
     }
 }

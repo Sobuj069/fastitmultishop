@@ -1215,7 +1215,7 @@
                 <a href="#" class="">
                     <i class="feather icon-chevron-right"></i> {{ __('Trial Balance') }}
                 </a>
-                <a href="#" class="">
+                <a href="{{ route('report.balance-sheet') }}" class="{{ Route::is('report.balance-sheet') ? 'active-sub' : '' }}">
                     <i class="feather icon-chevron-right"></i> {{ __('Balance Sheet') }}
                 </a>
                 <a href="#" class="">
@@ -1355,6 +1355,9 @@
                 @endif
                 @if (check_permission('report.top-selling') || check_permission('report.sale'))
                     <a href="{{ route('report.top-selling') }}" class="{{ Route::is('report.top-selling') ? 'active-sub' : '' }}"><i class="feather icon-award"></i> {{ __('Top Selling Product') }}</a>
+                @endif
+                @if ((check_permission('report.balance-sheet') || check_permission('report.profit-loss')) && can_view_purchase_price())
+                    <a href="{{ route('report.balance-sheet') }}" class="{{ Route::is('report.balance-sheet') ? 'active-sub' : '' }}"><i class="feather icon-layers"></i> {{ __('Balance Sheet') }}</a>
                 @endif
             </div>
         </div>

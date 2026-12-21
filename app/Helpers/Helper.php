@@ -190,9 +190,9 @@ function check_permission($routeName)
         }
     }
 
-    // 5. Fallback for monthly-accounts & its PDF route when user has monthly-accounts or profit-loss report access
-    if ($module === 'report' && $action === 'monthly-accounts') {
-        if (!empty($authUserPermissions['report']['monthly-accounts']) || !empty($authUserPermissions['report']['profit-loss'])) {
+    // 5. Fallback for monthly-accounts & balance-sheet when user has profit-loss report access
+    if ($module === 'report' && in_array($action, ['monthly-accounts', 'balance-sheet'])) {
+        if (!empty($authUserPermissions['report'][$action]) || !empty($authUserPermissions['report']['profit-loss'])) {
             return true;
         }
     }
@@ -274,10 +274,15 @@ if (!function_exists('invoiced_qty')) {
     {
         if ($product->is_service == 0) {
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
             if ($product->unit->related_unit  == null) {
                 $query = InvoiceItem::with('invoice')
-                    ->where('product_id', $product->id);
+                    ->where('product_id', $product->id)
+                    ->whereHas('invoice', function ($q) {
+                        $q->where(function ($sq) {
+                            $sq->whereNull('status')->orWhere('status', '!=', 2);
+                        });
+                    });
 
                 if ($userBranchId == 1) {
                     if ($filterBranchId) {
@@ -287,13 +292,18 @@ if (!function_exists('invoiced_qty')) {
                     $query->where('branch_id', $userBranchId);
                 }
                 
-                $inv_stock = InvoiceItem::filterByFakeSale($query)->sum('actual_main');
-                $total_stock = $inv_stock;
+                $inv_stock = (float) InvoiceItem::filterByFakeSale($query)->sum('actual_main');
+                $total_stock = abs($inv_stock - round($inv_stock)) < 0.01 ? (int) round($inv_stock) : round($inv_stock, 2);
                 $data['stock_qty'] = $total_stock . ' ' . $product->unit->name;
             } else {
                 //invoice
                 $query = InvoiceItem::with('invoice')
-                    ->where('product_id', $product->id);
+                    ->where('product_id', $product->id)
+                    ->whereHas('invoice', function ($q) {
+                        $q->where(function ($sq) {
+                            $sq->whereNull('status')->orWhere('status', '!=', 2);
+                        });
+                    });
 
                 if ($userBranchId == 1) {
                     if ($filterBranchId) {
@@ -363,7 +373,7 @@ if (!function_exists('returned_qty')) {
     {
         if ($product->is_service == 0) {
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
 
             $query = ReturnItem::with('return.invoice')
                 ->where('product_id', $product->id);
@@ -409,7 +419,7 @@ if (!function_exists('return_pur_qty')) {
         if ($product->is_service == 0) {
 
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
             if ($product->unit->related_unit  == null) {
                 if ($userBranchId == 1) {
                     if ($filterBranchId) {
@@ -470,42 +480,37 @@ if (!function_exists('stock_transfer_qty')) {
         if ($product->is_service == 0) {
 
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
 
             if ($product->unit->related_unit  == null) {
+                $transferQuery = TransferItem::where('product_id', $product->id)
+                    ->where(function ($q) {
+                        $q->whereNull('status')->orWhere('status', '!=', 2);
+                    });
                 if ($userBranchId == 1) {
                     if ($filterBranchId) {
-                        $transfer_stock = TransferItem::where('from_branch_id', $filterBranchId)->where('product_id', $product->id)
-                            ->sum('main_qty');
-                    } else {
-                        $transfer_stock = TransferItem::where('product_id', $product->id)
-                            ->sum('main_qty');
+                        $transferQuery->where('from_branch_id', $filterBranchId);
                     }
                 } else {
-                    $transfer_stock = TransferItem::where('from_branch_id', $userBranchId)->where('product_id', $product->id)
-                        ->sum('main_qty');
+                    $transferQuery->where('from_branch_id', $userBranchId);
                 }
+                $transfer_stock = $transferQuery->sum('main_qty');
                 $total_stock = $transfer_stock;
                 $data['stock_qty'] = $total_stock . ' ' . $product->unit->name;
             } else {
+                $transferBaseQuery = TransferItem::where('product_id', $product->id)
+                    ->where(function ($q) {
+                        $q->whereNull('status')->orWhere('status', '!=', 2);
+                    });
                 if ($userBranchId == 1) {
                     if ($filterBranchId) {
-                        $inv_stock_main = TransferItem::where('from_branch_id', $filterBranchId)->where('product_id', $product->id)
-                            ->sum('main_qty');
-                        $inv_total_sub = TransferItem::where('from_branch_id', $filterBranchId)->where('product_id', $product->id)
-                            ->sum('sub_qty');
-                    } else {
-                        $inv_stock_main = TransferItem::where('product_id', $product->id)
-                            ->sum('main_qty');
-                        $inv_total_sub = TransferItem::where('product_id', $product->id)
-                            ->sum('sub_qty');
+                        $transferBaseQuery->where('from_branch_id', $filterBranchId);
                     }
                 } else {
-                    $inv_stock_main = TransferItem::where('from_branch_id', $userBranchId)->where('product_id', $product->id)
-                        ->sum('main_qty');
-                    $inv_total_sub = TransferItem::where('from_branch_id', $userBranchId)->where('product_id', $product->id)
-                        ->sum('sub_qty');
+                    $transferBaseQuery->where('from_branch_id', $userBranchId);
                 }
+                $inv_stock_main = (clone $transferBaseQuery)->sum('main_qty');
+                $inv_total_sub = (clone $transferBaseQuery)->sum('sub_qty');
                 //return
 
                 $inv_total_main = (float)($inv_stock_main * $product->unit->related_value);
@@ -532,7 +537,7 @@ if (!function_exists('stock_receive_qty')) {
         if ($product->is_service == 0) {
 
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
 
             if ($product->unit->related_unit  == null) {
                 if ($userBranchId == 1) {
@@ -594,7 +599,7 @@ if (!function_exists('damaged_qty')) {
         if ($product->is_service == 0) {
 
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
 
             if ($product->unit->related_unit  == null) {
 
@@ -657,7 +662,7 @@ if (!function_exists('adjust_in')) {
         if ($product->is_service == 0) {
 
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
 
             // Stock query builder
             $query = AdjustStockItem::where('product_id', $product->id)
@@ -704,7 +709,7 @@ if (!function_exists('adjust_out')) {
         if ($product->is_service == 0) {
 
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
 
             // Stock query builder
             $query = AdjustStockItem::where('product_id', $product->id)
@@ -750,7 +755,7 @@ if (!function_exists('purchased_qty')) {
         if ($product->is_service == 0) {
 
             $userBranchId = auth()->user()->branch_id;
-            $filterBranchId = session('branch_filter_id', auth()->user()->branch_id);
+            $filterBranchId = session('branch_filter_id', null);
 
             if ($product->unit->related_unit  == null) {
                 if ($userBranchId == 1) {
@@ -976,14 +981,22 @@ if (!function_exists('product_fake_stock_val')) {
         }
         $actualStock = $query->sum('stock_qty');
 
-        $invQuery = InvoiceItem::with('invoice')->where('product_id', $product->id);
+        $invQuery = InvoiceItem::with('invoice')
+            ->where('product_id', $product->id)
+            ->whereHas('invoice', function ($q) {
+                $q->where(function ($sq) {
+                    $sq->whereNull('status')->orWhere('status', '!=', 2);
+                });
+            });
         $retQuery = ReturnItem::with('return.invoice')->where('product_id', $product->id);
         if ($branchId) {
             $invQuery->where('branch_id', $branchId);
             $retQuery->where('branch_id', $branchId);
         }
 
-        $factor = ($product->unit && $product->unit->related_value) ? (float)$product->unit->related_value : 1;
+        $factor = ($product->unit && $product->unit->related_unit != null && $product->unit->related_value > 0)
+            ? (float) $product->unit->related_value
+            : 1.0;
 
         $allInvoices = $invQuery->get();
         $actualInvoiced = $allInvoices->sum(function ($item) use ($factor) {
@@ -2057,10 +2070,10 @@ function restoreToFIFO($productId, $qtyToRestore, $variationId = null, $branchId
 
         // Calculate capacity of this purchase item
         $related_value = 1.0;
-        if ($product->unit) {
-            $related_value = ($product->unit->related_value > 0) ? (float) $product->unit->related_value : 1.0;
+        if ($product->unit && $product->unit->related_unit != null && $product->unit->related_value > 0) {
+            $related_value = (float) $product->unit->related_value;
         }
-        $actual_sub = (float) ($item->actual_sub ?? 0);
+        $actual_sub = ($product->unit && $product->unit->related_unit != null) ? (float) ($item->actual_sub ?? 0) : 0.0;
         $actual_main = (float) $item->actual_main;
         $item_capacity = ($actual_main * $related_value) + $actual_sub;
 
@@ -3483,6 +3496,259 @@ if (!function_exists('can_view_purchase_price')) {
             return true;
         }
         return salesman_can_view_purchase_rate();
+    }
+}
+
+if (!function_exists('parse_stock_qty_number')) {
+    /**
+     * Parse a formatted stock string (e.g. "5 Goj 2 Feet" or "10 Pcs") into its exact
+     * numeric value in main-unit terms using the product's unit conversion factor.
+     */
+    function parse_stock_qty_number($qtyString, $product = null)
+    {
+        if ($qtyString === null || $qtyString === '') {
+            return 0.0;
+        }
+        if (is_numeric($qtyString)) {
+            return (float) $qtyString;
+        }
+
+        $str = trim((string) $qtyString);
+        preg_match_all('/-?\d+(?:\.\d+)?/', $str, $matches);
+        $nums = $matches[0] ?? [];
+
+        if (empty($nums)) {
+            return 0.0;
+        }
+
+        $main = (float) $nums[0];
+        $sub  = isset($nums[1]) ? (float) $nums[1] : 0.0;
+
+        if ($sub != 0.0 && $product && $product->unit && $product->unit->related_unit != null && (float) $product->unit->related_value > 0) {
+            return $main + ($sub / (float) $product->unit->related_value);
+        }
+
+        return $main;
+    }
+}
+
+if (!function_exists('format_stock_total')) {
+    /**
+     * Format stock summary totals cleanly: integer if whole, up to 2 decimals if fractional.
+     */
+    function format_stock_total($value)
+    {
+        $val = (float) $value;
+        if (abs($val - round($val)) < 0.005) {
+            return number_format(round($val), 0);
+        }
+        return rtrim(rtrim(number_format($val, 2), '0'), '.');
+    }
+}
+
+if (!function_exists('resyncProductStockQty')) {
+    /**
+     * Recalculate purchase_items.stock_qty (in base/sub-unit terms) for a product from its
+     * actual transaction records using the product's current unit conversion factor.
+     *
+     * @param int  $productId
+     * @param bool $dryRun
+     * @return array{updated:int, before:float, after:float}
+     */
+    function resyncProductStockQty($productId, $dryRun = false)
+    {
+        $product = Product::with('unit.related_unit')->find($productId);
+        if (!$product || $product->is_service == 1) {
+            return ['updated' => 0, 'before' => 0.0, 'after' => 0.0];
+        }
+
+        $hasSubUnit = ($product->unit && $product->unit->related_unit != null);
+        $factor = ($hasSubUnit && (float) $product->unit->related_value > 0)
+            ? (float) $product->unit->related_value
+            : 1.0;
+
+        $toBase = function ($main, $sub = 0) use ($hasSubUnit, $factor) {
+            $mainVal = (float) ($main ?? 0);
+            $subVal  = $hasSubUnit ? (float) ($sub ?? 0) : 0.0;
+            return ($mainVal * $factor) + $subVal;
+        };
+
+        $purchaseItems = PurchaseItem::where('product_id', $product->id)
+            ->orderBy('date', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        if ($purchaseItems->isEmpty()) {
+            return ['updated' => 0, 'before' => 0.0, 'after' => 0.0];
+        }
+
+        $beforeTotal = (float) $purchaseItems->sum('stock_qty');
+        $afterTotal  = 0.0;
+        $updatedCount = 0;
+
+        $groupedByBranch = $purchaseItems->groupBy(function ($pi) {
+            return (int) ($pi->branch_id ?? 0);
+        });
+
+        foreach ($groupedByBranch as $branchId => $branchPurchaseItems) {
+            $groupedByVar = $branchPurchaseItems->groupBy(function ($pi) {
+                return $pi->product_variation_id ? (string) $pi->product_variation_id : '';
+            });
+
+            // DamageItem has no product_variation_id column; attach branch damages to non-variation bucket (or first bucket if only variations exist)
+            $damageTargetKey = $groupedByVar->has('') ? '' : (string) $groupedByVar->keys()->first();
+
+            foreach ($groupedByVar as $varKey => $items) {
+                $variationId = ($varKey !== '') ? (int) $varKey : null;
+
+                // 1. Net purchased/received capacity per batch (after purchase returns)
+                $batchStocks = [];
+                foreach ($items as $pi) {
+                    $gross    = $toBase($pi->main_qty, $pi->sub_qty);
+                    $returned = $toBase($pi->rtn_main, $pi->rtn_sub);
+                    $batchStocks[$pi->id] = max(0.0, $gross - $returned);
+                }
+
+                // 2. Apply Adjust In (stock_status = 1) to latest batch
+                $adjInQuery = AdjustStockItem::where('product_id', $product->id)
+                    ->where('stock_status', 1);
+                if ($branchId > 0) {
+                    $adjInQuery->where('branch_id', $branchId);
+                }
+                if ($variationId !== null) {
+                    $adjInQuery->where('product_variation_id', $variationId);
+                } else {
+                    $adjInQuery->whereNull('product_variation_id');
+                }
+                $adjInQty = 0.0;
+                foreach ($adjInQuery->get() as $adj) {
+                    $adjInQty += $toBase($adj->main_qty, $adj->sub_qty);
+                }
+                if ($adjInQty > 0) {
+                    $lastItem = $items->last();
+                    $batchStocks[$lastItem->id] += $adjInQty;
+                }
+
+                // 3. Outflows:
+                //    a) Active sales net of sale returns (excluding cancelled/fully-returned invoices with status = 2)
+                $invQuery = InvoiceItem::where('product_id', $product->id)
+                    ->whereHas('invoice', function ($q) {
+                        $q->where(function ($sq) {
+                            $sq->whereNull('status')->orWhere('status', '!=', 2);
+                        });
+                    });
+                if ($branchId > 0) {
+                    $invQuery->where('branch_id', $branchId);
+                }
+                if ($variationId !== null) {
+                    $invQuery->where('product_variation_id', $variationId);
+                } else {
+                    $invQuery->whereNull('product_variation_id');
+                }
+                $netSoldQty = 0.0;
+                foreach ($invQuery->get() as $invItem) {
+                    $sold = $toBase($invItem->main_qty, $invItem->sub_qty);
+                    $rtn  = $toBase($invItem->rtn_main, $invItem->rtn_sub);
+                    $netSoldQty += max(0.0, $sold - $rtn);
+                }
+
+                //    b) Active transfers out (status != 2)
+                $transQuery = TransferItem::where('product_id', $product->id)
+                    ->where(function ($q) {
+                        $q->whereNull('status')->orWhere('status', '!=', 2);
+                    });
+                if ($branchId > 0) {
+                    $transQuery->where('from_branch_id', $branchId);
+                }
+                if ($variationId !== null) {
+                    $transQuery->where('product_variation_id', $variationId);
+                } else {
+                    $transQuery->whereNull('product_variation_id');
+                }
+                $transferOutQty = 0.0;
+                foreach ($transQuery->get() as $trItem) {
+                    $transferOutQty += $toBase($trItem->main_qty, $trItem->sub_qty);
+                }
+
+                //    c) Damages
+                $damageQty = 0.0;
+                if ((string) $varKey === $damageTargetKey) {
+                    $dmgQuery = DamageItem::where('product_id', $product->id);
+                    if ($branchId > 0) {
+                        $dmgQuery->where('branch_id', $branchId);
+                    }
+                    foreach ($dmgQuery->get() as $dmg) {
+                        $damageQty += $toBase($dmg->main_qty, $dmg->sub_qty);
+                    }
+                }
+
+                //    d) Adjust Out (stock_status = 0)
+                $adjOutQuery = AdjustStockItem::where('product_id', $product->id)
+                    ->where('stock_status', 0);
+                if ($branchId > 0) {
+                    $adjOutQuery->where('branch_id', $branchId);
+                }
+                if ($variationId !== null) {
+                    $adjOutQuery->where('product_variation_id', $variationId);
+                } else {
+                    $adjOutQuery->whereNull('product_variation_id');
+                }
+                $adjOutQty = 0.0;
+                foreach ($adjOutQuery->get() as $adj) {
+                    $adjOutQty += $toBase($adj->main_qty, $adj->sub_qty);
+                }
+
+                $remainingOut = $netSoldQty + $transferOutQty + $damageQty + $adjOutQty;
+
+                // 4. Deduct outflows in FIFO order
+                foreach ($items as $pi) {
+                    if ($remainingOut <= 0) {
+                        break;
+                    }
+                    $avail = $batchStocks[$pi->id];
+                    $deduct = min($avail, $remainingOut);
+                    $batchStocks[$pi->id] = max(0.0, $avail - $deduct);
+                    $remainingOut -= $deduct;
+                }
+
+                // 5. Save recalculated stock_qty
+                foreach ($items as $pi) {
+                    $newQty = round($batchStocks[$pi->id], 2);
+                    $afterTotal += $newQty;
+                    if (abs((float) $pi->stock_qty - $newQty) > 0.005) {
+                        if (!$dryRun) {
+                            $pi->stock_qty = $newQty;
+                            $pi->save();
+                        }
+                        $updatedCount++;
+                    }
+                }
+            }
+        }
+
+        // Also sync stored total_qty on TransferItem and AdjustStockItem for accurate future rollback
+        if (!$dryRun) {
+            foreach (TransferItem::where('product_id', $product->id)->get() as $trItem) {
+                $newTotal = round($toBase($trItem->main_qty, $trItem->sub_qty), 2);
+                if (abs((float) $trItem->total_qty - $newTotal) > 0.005) {
+                    $trItem->total_qty = $newTotal;
+                    $trItem->save();
+                }
+            }
+            foreach (AdjustStockItem::where('product_id', $product->id)->get() as $adjItem) {
+                $newTotal = round($toBase($adjItem->main_qty, $adjItem->sub_qty), 2);
+                if (abs((float) $adjItem->total_qty - $newTotal) > 0.005) {
+                    $adjItem->total_qty = $newTotal;
+                    $adjItem->save();
+                }
+            }
+        }
+
+        return [
+            'updated' => $updatedCount,
+            'before'  => round($beforeTotal, 2),
+            'after'   => round($afterTotal, 2),
+        ];
     }
 }
 

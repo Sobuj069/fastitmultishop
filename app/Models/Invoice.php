@@ -154,6 +154,9 @@ class Invoice extends Model
         $result = collect();
 
         foreach ($invoices as $inv) {
+            if ((int) ($inv->status ?? 0) === 2) {
+                continue;
+            }
             $invDate = $inv->date ? date('Y-m-d', strtotime($inv->date)) : null;
             $inRange = ($invDate !== null && $invDate >= $sdate && $invDate <= $edate);
 
@@ -246,7 +249,9 @@ class Invoice extends Model
                 $q->whereIn('pay_type', ['invpay_edit', 'rtn_pay_edit']);
             },
             'invoiceItems',
-        ])->where(function ($q) use ($sdate, $edate) {
+        ])->where(function ($q) {
+            $q->whereNull('status')->orWhere('status', '!=', 2);
+        })->where(function ($q) use ($sdate, $edate) {
             $q->whereBetween('date', [$sdate, $edate])
               ->orWhereHas('bankTransactions', function ($bq) use ($sdate, $edate) {
                   $bq->whereIn('pay_type', ['invpay_edit', 'rtn_pay_edit'])

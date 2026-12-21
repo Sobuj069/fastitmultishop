@@ -73,6 +73,23 @@
             line-height: 1.2 !important;
         }
 
+        .branch-name {
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1.2 !important;
+        }
+
+        .product-category {
+            font-size: 9px;
+            font-weight: bold;
+            margin: 0 !important;
+            padding: 0 !important;
+            line-height: 1.1 !important;
+        }
+
         .product-variation {
             font-size: 10px;
             font-weight: bold;
@@ -173,9 +190,21 @@
                 $currency = empty(get_setting('com_currency')) ? 'BDT' : get_setting('com_currency');
             @endphp
             <div class="barcode">
-                @if ($settings['b_company'] ?? true)
+                @if (($settings['b_company'] ?? true) && !empty($item['company']))
                     <div class="company-name">
                         {{ $item['company'] }}
+                    </div>
+                @endif
+
+                @if (($settings['b_branch'] ?? false) && !empty($item['branch']))
+                    <div class="branch-name">
+                        {{ $item['branch'] }}
+                    </div>
+                @endif
+
+                @if (($settings['b_category'] ?? false) && !empty($item['product']->category?->name))
+                    <div class="product-category">
+                        {{ $item['product']->category->name }}
                     </div>
                 @endif
                 

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Models\Product;
 use App\Models\Unit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class UnitController extends Controller
 {
@@ -16,11 +18,17 @@ class UnitController extends Controller
 
     public function store(Request $request)
     {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'related_unit_id' => 'nullable|exists:units,id',
+            'related_value' => $request->filled('related_unit_id') ? 'required|numeric|min:1' : 'nullable|numeric|min:1',
+        ]);
+
         $unit = new Unit();
         $unit->name = $request->name;
-        $unit->related_unit_id = $request->related_unit_id;
-        $unit->related_sign = $request->related_sign;
-        $unit->related_value = $request->related_value;
+        $unit->related_unit_id = $request->related_unit_id ?: null;
+        $unit->related_sign = $request->related_unit_id ? ($request->related_sign ?: '*') : null;
+        $unit->related_value = $request->related_unit_id ? $request->related_value : ($request->related_value ?: null);
         $unit->save();
         if ($unit) {
             session()->flash('success', __('Unit added successfully'));
@@ -43,15 +51,42 @@ class UnitController extends Controller
 
     public function update(Request $request, string $id)
     {
-        //
-        $unit = Unit::findOrFail($id);
-        $unit->name = $request->name;
-        $unit->related_unit_id = $request->related_unit_id;
-        $unit->related_sign = $request->related_sign;
-        $unit->related_value = $request->related_value;
-        $unit->save();
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'related_unit_id' => 'nullable|exists:units,id|not_in:' . $id,
+            'related_value' => $request->filled('related_unit_id') ? 'required|numeric|min:1' : 'nullable|numeric|min:1',
+        ]);
 
-        session()->flash('success', __('Unit updated successfully'));
+        $unit = Unit::findOrFail($id);
+        $syncedProducts = 0;
+        $updatedBatches = 0;
+
+        DB::transaction(function () use ($request, $unit, &$syncedProducts, &$updatedBatches) {
+            $unit->name = $request->name;
+            $unit->related_unit_id = $request->related_unit_id ?: null;
+            $unit->related_sign = $request->related_unit_id ? ($request->related_sign ?: '*') : null;
+            $unit->related_value = $request->related_unit_id ? $request->related_value : ($request->related_value ?: null);
+            $unit->save();
+
+            // Automatically recalculate purchase_items.stock_qty for all products using this unit
+            $productIds = Product::where('unit_id', $unit->id)
+                ->where('is_service', 0)
+                ->pluck('id');
+
+            foreach ($productIds as $productId) {
+                $res = resyncProductStockQty($productId);
+                if ($res['updated'] > 0) {
+                    $syncedProducts++;
+                    $updatedBatches += $res['updated'];
+                }
+            }
+        });
+
+        if ($updatedBatches > 0) {
+            session()->flash('success', __('Unit updated and stock recalculated for :count product(s).', ['count' => $syncedProducts]));
+        } else {
+            session()->flash('success', __('Unit updated successfully'));
+        }
         return back();
     }
 
