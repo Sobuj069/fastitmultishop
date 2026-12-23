@@ -339,9 +339,11 @@ class PurchaseController extends Controller
                     }
 
                     if ($request->variation != null) {
-                        $purchase_item->product_variation_id = $request->variation[$key] ?? null;
+                        $rawVarId = $request->variation[$key] ?? null;
+                        $purchase_item->product_variation_id = (is_numeric($rawVarId) && (int) $rawVarId > 0) ? (int) $rawVarId : null;
                     }
 
+                    $imeis = [];
                     if (isset($request->new_imei[$key]) && !empty(trim($request->new_imei[$key]))) {
                         $imeis = explode("\n", str_replace("\r", "", $request->new_imei[$key]));
                         $imeis = array_filter(array_map('trim', $imeis));
@@ -624,7 +626,8 @@ class PurchaseController extends Controller
             }
         }
 
-        DB::transaction(function () use ($request, $purchase) {
+        $oldProductIds = [];
+        DB::transaction(function () use ($request, $purchase, &$oldProductIds) {
 
             $purchase->save();
 
@@ -637,6 +640,7 @@ class PurchaseController extends Controller
                     ->toArray();
 
                 $oldItems = PurchaseItem::with('product.unit')->where('purchase_id', $purchase->id)->get();
+                $oldProductIds = $oldItems->pluck('product_id')->toArray();
                 foreach ($oldItems as $oldItem) {
                     $conversion = 1;
                     if ($oldItem->product && $oldItem->product->unit && $oldItem->product->unit->related_value) {
@@ -664,7 +668,7 @@ class PurchaseController extends Controller
             $transaction = Transaction::where('purchase_id', $purchase->id)->delete();
             $bank_transaction = BankTransaction::where('purchase_id', $purchase->id)->delete();
             // ✅ Save new items
-            foreach ($request->product_id as $key => $product_id) {
+            foreach (($request->product_id ?? []) as $key => $product_id) {
                 $main = (float)($request->new_main_qty[$key] ?? 0);
                 $sub = (float)($request->new_sub_qty[$key] ?? 0);
 
@@ -680,9 +684,9 @@ class PurchaseController extends Controller
                 $purchase_item->purchase_id = $purchase->id;
                 $purchase_item->product_id = $product_id;
 
-                // ✅ variation (nullable)
-                $purchase_item->product_variation_id =
-                    $request->product_variation_id[$key] ?? null;
+                // ✅ variation (nullable, strictly positive integer)
+                $rawVarId = $request->product_variation_id[$key] ?? null;
+                $purchase_item->product_variation_id = (is_numeric($rawVarId) && (int) $rawVarId > 0) ? (int) $rawVarId : null;
 
                 $purchase_item->rate = $request->new_rate[$key];
 
@@ -726,6 +730,7 @@ class PurchaseController extends Controller
                     $purchase_item->stock_qty = max(0, $new_original_stock - $sold_qty);
                 }
 
+                $imeis = [];
                 if (isset($request->itemID[$key]) && isset($request->old_imei[$request->itemID[$key]]) && !empty(trim($request->old_imei[$request->itemID[$key]]))) {
                     $imeis = explode("\n", str_replace("\r", "", $request->old_imei[$request->itemID[$key]]));
                     $imeis = array_filter(array_map('trim', $imeis));
@@ -790,7 +795,8 @@ class PurchaseController extends Controller
         });
 
         // Recalculate invoice FIFO costs and resync stock_qty for all modified/removed products
-        $productIds = is_array($request->product_id) ? array_unique($request->product_id) : [];
+        $newProductIds = is_array($request->product_id) ? $request->product_id : [];
+        $productIds = array_unique(array_merge($oldProductIds, $newProductIds));
         foreach ($productIds as $product_id) {
             recalculateInvoiceProfit($product_id, $purchase->branch_id);
             resyncProductStockQty($product_id);

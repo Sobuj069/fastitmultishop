@@ -70,15 +70,74 @@
 
         .table-responsive {
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
     
         .purchase-items-table {
-            min-width: 720px;
+            min-width: 900px;
+            width: 100%;
+            margin-bottom: 0;
         }
         .purchase-items-table th,
         .purchase-items-table td {
             vertical-align: middle !important;
             font-size: 13px;
+            padding: 8px 10px !important;
+        }
+        .purchase-items-table .product-name-cell {
+            min-width: 190px;
+            text-align: left;
+            white-space: normal;
+            line-height: 1.35;
+            font-weight: 500;
+        }
+        .purchase-items-table select.form-control {
+            min-width: 155px;
+            width: 100%;
+            height: 36px;
+            padding: 5px 30px 5px 10px !important;
+            font-size: 13px;
+            text-overflow: ellipsis;
+        }
+        .purchase-items-table .rate-input {
+            min-width: 100px;
+            width: 100%;
+            height: 36px;
+            padding: 5px 8px;
+            text-align: right;
+        }
+        .purchase-items-table .subtotal-input {
+            min-width: 110px;
+            width: 100%;
+            height: 36px;
+            padding: 5px 8px;
+            text-align: right;
+            font-weight: 600;
+        }
+        .purchase-items-table .qty-inline-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: nowrap;
+            min-width: 135px;
+        }
+        .purchase-items-table .qty-inline-wrap label {
+            margin: 0 !important;
+            padding: 0 !important;
+            white-space: nowrap;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #475569;
+        }
+        .purchase-items-table .qty-inline-wrap .main_qty,
+        .purchase-items-table .qty-inline-wrap .sub_qty {
+            width: 78px !important;
+            min-width: 72px !important;
+            height: 36px;
+            padding: 5px 8px;
+            text-align: center;
+            flex: none;
         }
         .purchase-summary-card {
             background: #f8fafc;
@@ -154,22 +213,18 @@
                                 <div class="mb-3 col-md-6">
                                     <label class="form-label font-weight-bold">
                                         {{ __('Note') }}</label>
-                                    <input type="text" class="form-control" placeholder="{{ __('Enter Note') }}" name="note">
+                                    <input type="text" class="form-control" placeholder="{{ __('Enter Note') }}" name="note" value="{{ $purchase->note }}">
                                 </div>
                                 {{-- Supplier --}}
                                 <div class="mb-3 col-md-6">
-                                    <div class="row">
-                                        <div class="col-md-12 col-12" style="margin-right: -7px">
-                                            <label class="form-label font-weight-bold">{{ __('Suppliers *') }}</label>
-                                            <select class="select2" id="supplier" name="supplier_id" required>
-                                                @foreach ($supplier as $supplier)
-                                                    <option value="{{ $supplier->id }}"
-                                                        @if ($purchase->supplier_id == $supplier->id) selected @endif>
-                                                        {{ $supplier->name }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                    </div>
+                                    <label class="form-label font-weight-bold">{{ __('Suppliers *') }}</label>
+                                    <select class="select2" id="supplier" name="supplier_id" required>
+                                        @foreach ($supplier as $supplier)
+                                            <option value="{{ $supplier->id }}"
+                                                @if ($purchase->supplier_id == $supplier->id) selected @endif>
+                                                {{ $supplier->name }}</option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
                             <hr>
@@ -183,30 +238,30 @@
                             </div>
                         </div>
                         <div class="cart-head">
-                            <div class="table-responsive">
-                                <table class="table table-striped text-center purchase-items-table" style="min-width: 720px;">
+                            <div class="table-responsive border rounded bg-white shadow-sm">
+                                <table class="table table-striped table-bordered text-center purchase-items-table">
                                     <thead>
                                         <tr class="header_bg">
                                             {{-- <th class="header_style_left" width="">Sl</th> --}}
-                                            <th class="header_style_left">{{ __('Product') }}</th>
+                                            <th class="header_style_left" style="min-width: 190px;">{{ __('Product') }}</th>
                                             @if (env('APP_IMEI') == 'yes')
-                                                <th width="">{{ __('IMEI') }}</th>
+                                                <th style="min-width: 120px;">{{ __('IMEI') }}</th>
                                             @endif
                                             @if (env('APP_SC') == 'yes')
-                                                <th width="">{{ __('Size - Color') }}</th>
+                                                <th style="min-width: 165px;">{{ __('Size - Color') }}</th>
                                             @else
-                                                <th></th>
+                                                <th style="width: 2%;"></th>
                                             @endif
                                             @if (is_rack_enabled())
-                                                <th width="15%">{{ __('Rack') }}</th>
+                                                <th style="min-width: 145px;">{{ __('Rack') }}</th>
                                             @endif
-                                            <th width="">{{ __('Rate') }}</th>
-                                            <th width="">{{ __('Quantity') }}</th>
+                                            <th style="min-width: 115px;">{{ __('Rate') }}</th>
+                                            <th style="min-width: 155px;">{{ __('Quantity') }}</th>
                                             @if (env('APP_WARRANTY') == 'yes')
-                                            <th width="">{{ __('Warranty') }}</th>
+                                            <th style="min-width: 100px;">{{ __('Warranty') }}</th>
                                             @endif
-                                            <th width="">{{ __('Total') }}</th>
-                                            <th class="header_style_right">{{ __('Action') }}</th>
+                                            <th style="min-width: 125px;">{{ __('Total') }}</th>
+                                            <th class="header_style_right" style="min-width: 70px;">{{ __('Action') }}</th>
                                         </tr>
                                     </thead>
                                     @php
@@ -228,7 +283,7 @@
                                         @endphp
                                         <tr>
                                             <input type="hidden" name="itemID[{{ $key }}]" value="{{ $item->id }}">
-                                            <td class="table_data_style_left">
+                                            <td class="table_data_style_left product-name-cell">
                                                 {{-- Product Name --}}
                                                 {{ $item->product?->name }} - {{ $item->product?->barcode }}
                                                 <input type="hidden" value="{{ $item->product_id }}"
@@ -274,48 +329,43 @@
                                             </td>
                                             @endif
                                             <td>
-                                                <input type="number" style="min-width: 70px;" class="form-control rate"
+                                                <input type="number" step="any" class="form-control rate rate-input"
                                                     name="new_rate[{{ $key }}]" value="{{ $item->rate }}"
                                                     onchange="recalcRow(this)" oninput="recalcRow(this)" />
                                             </td>
-                                            <td style="width:250px">
-                                                <div class="form-row">
+                                            <td>
+                                                <div class="qty-inline-wrap">
                                                     @php
                                                         $isImei = ($item->product->imei == 1 || $item->product->imei == '1');
                                                     @endphp
                                                     @if ($item->product->unit->related_unit == null)
                                                         <input type="text" class="has_sub_unit" hidden value="false">
-                                                        <label class="ml-2 mt-2  mr-2"
-                                                            style="padding-top: 5px;">{{ $item->product->unit->name }}:</label>
-                                                        <input type="number" value="{{ $item->main_qty }}"
-                                                            class="form-control col main_qty" name="new_main_qty[{{ $key }}]"
+                                                        <label>{{ $item->product->unit->name }}:</label>
+                                                        <input type="number" step="1" value="{{ (float)$item->main_qty == (int)$item->main_qty ? (int)$item->main_qty : $item->main_qty }}"
+                                                            class="form-control main_qty" name="new_main_qty[{{ $key }}]"
                                                             data-value="{{ $item->stock_qty }}"
                                                             data-related="{{ $item->product->unit->related_value }}"
                                                             {{ $isImei ? 'readonly' : '' }}
                                                             onkeydown="return event.keyCode !== 190" min="0"
                                                             onchange="recalcRow(this)" oninput="recalcRow(this)">
-                                                        <input type="hidden" value="{{ $item->sub_qty }}"
-                                                            class="form-control col sub_qty mr-1" name="new_sub_qty[{{ $key }}]"
-                                                            onkeydown="return event.keyCode !== 190" min="0"
-                                                            max="{{ $item->product->unit->related_value - 1 }}">
+                                                        <input type="hidden" value="{{ $item->sub_qty ?? 0 }}"
+                                                            class="sub_qty" name="new_sub_qty[{{ $key }}]">
                                                     @else
                                                         {{-- HAS SUB UNIT --}}
                                                         <input type="text" class="has_sub_unit" hidden value="true">
                                                         <input type="text" class="conversion" hidden
                                                             value="{{ $item->product->unit->related_value }}">
-                                                        <label class="mr-1 ml-1"
-                                                            style="padding-top: 5px;">{{ $item->product->unit->name }}:</label>
-                                                        <input type="number" value="{{ $item->main_qty }}"
-                                                            class="form-control col main_qty mr-1" name="new_main_qty[{{ $key }}]"
+                                                        <label>{{ $item->product->unit->name }}:</label>
+                                                        <input type="number" step="1" value="{{ (float)$item->main_qty == (int)$item->main_qty ? (int)$item->main_qty : $item->main_qty }}"
+                                                            class="form-control main_qty" name="new_main_qty[{{ $key }}]"
                                                             data-value="{{ $item->stock_qty }}"
                                                             data-related="{{ $item->product->unit->related_value }}"
                                                             {{ $isImei ? 'readonly' : '' }}
                                                             onkeydown="return event.keyCode !== 190" min="0"
                                                             onchange="recalcRow(this)" oninput="recalcRow(this)">
-                                                        <label class="mr-1"
-                                                            style="padding-top: 5px;">{{ $item->product->unit->related_unit->name }}:</label>
-                                                        <input type="number" value="{{ $item->sub_qty }}"
-                                                            class="form-control sub_qty mr-1" style="width: 80px; flex: none;" name="new_sub_qty[{{ $key }}]"
+                                                        <label>{{ $item->product->unit->related_unit->name }}:</label>
+                                                        <input type="number" step="1" value="{{ (float)$item->sub_qty == (int)$item->sub_qty ? (int)$item->sub_qty : ($item->sub_qty ?? 0) }}"
+                                                            class="form-control sub_qty" name="new_sub_qty[{{ $key }}]"
                                                             onkeydown="return event.keyCode !== 190" min="0"
                                                             max="{{ $item->product->unit->related_value - 1 }}"
                                                             onchange="recalcRow(this)" oninput="recalcRow(this)">
@@ -336,10 +386,8 @@
                                             </td>
                                             @endif
                                             <td>
-                                                {{-- <strong><span class="sub_total">{{ $item->subtotal }}</span>
-                                                    {{ empty(get_setting('com_currency')) ?: get_setting('com_currency') }}</strong> --}}
-                                                <input type="text" name="new_subtotal_input[{{ $key }}]"
-                                                    class="sub_total form-control" value="{{ $item->subtotal }}">
+                                                <input type="number" step="any" name="new_subtotal_input[{{ $key }}]"
+                                                    class="sub_total form-control subtotal-input" value="{{ $item->subtotal }}">
                                             </td>
                                             <td class="table_data_style_right">
                                                 <a href="#" class="remove-btn item-index" data-value="{{ $key }}"><i
@@ -453,7 +501,6 @@
                                         </div>
                                     </div>
                                 </div>
-                            </div>
                             </div>
                         </div>
                     </div>
@@ -608,21 +655,9 @@
             if (dueEl) dueEl.value = due.toFixed(2);
         };
 
-        var localData = localStorage.getItem('pos-items') ? JSON.parse(localStorage.getItem('pos-items')) : [];
-
-        function showList() {
-            if (localData.length > 0) {
-                localData.forEach((item, index) => {
-                    domPrepend(item, index);
-                });
-            }
-        }
-
-        showList();
+        // Do not load or persist stale 'pos-items' from localStorage on Edit Purchase
         estimatedAmount();
         $('.select2-rack').select2({ placeholder: "{{ __('Select Rack') }}", width: '100%' });
-
-        var cartList = [];
 
         // Helper Functions
         function empty_field_check(placeholder) {
@@ -714,21 +749,21 @@
         }
 
         function addProductToCard(data, variation_code = null) {
-            storedata(data);
             domPrepend(data, null, variation_code);
             estimatedAmount();
+            recalcTotals();
         }
 
         // Search Product
         var variation_code = '';
         $("#product_search").autocomplete({
             source: function(req, res) {
-                let barcode = req.term.substring(0, 6);
-                variation_code = req.term.substring(6);
+                let term = (req.term || '').trim();
+                variation_code = /^\d{7,}$/.test(term) ? term.substring(6) : '';
                 let url = "{{ route('purchase.search') }}";
                 let branchId = $('#branch_id').val();
                 $.get(url, {
-                    req: barcode,
+                    req: term,
                     branch_id: branchId
                 }, (data) => {
                     res($.map(data, function(item) {
@@ -746,8 +781,11 @@
                 $(this).val(ui.item.value);
                 $("#search_product_id").val(ui.item.id);
                 let url = "{{ route('sc-search-product-id', 'my_id') }}".replace('my_id', ui.item.id);
-                $.get(url, (data) => {
-                    addProductToCard(data, variation_code);
+                let branchId = $('#branch_id').val();
+                let selectedVarCode = variation_code;
+                variation_code = '';
+                $.get(url, { branch_id: branchId }, (data) => {
+                    addProductToCard(data, selectedVarCode);
                 });
 
                 $(this).val('');
@@ -775,98 +813,106 @@
 
         });
 
-        $(document).on('click', '.remove-btn', function() {
-            let itemIndex = $(this).attr('data-value');
-            localData.splice(itemIndex, 1);
-            localStorage.removeItem('pos-items');
-            localStorage.setItem('pos-items', JSON.stringify(localData))
-            $(this).parents('tr').remove();
+        $(document).on('click', '.remove-btn', function(e) {
+            e.preventDefault();
+            $(this).closest('tr').remove();
             estimatedAmount();
+            recalcTotals();
         });
 
         $("#clearList").on('click', function() {
-            localStorage.removeItem('pos-items');
-            $("#tbody").html(empty);
+            $("#tbody").empty();
             estimatedAmount();
+            recalcTotals();
         });
 
         function domPrepend(data = null, index = null, variation_code = null) {
             var name = data.product.name;
-            var purchaseRate = (data.product_cost_price !== undefined && data.product_cost_price !== null)
-                ? data.product_cost_price
-                : data.product.purchase_price;
+            var purchaseRate = parseFloat(
+                (data.product_cost_price !== undefined && data.product_cost_price !== null)
+                    ? data.product_cost_price
+                    : data.product.purchase_price
+            ) || 0;
             var quantity_data = '';
             var variation_data = ``;
             var indexToUse = nextRowIndex++;
-            if (data.variations.length > 0) {
+            var validVariationCode = (variation_code !== null && variation_code !== undefined && /^\d+$/.test(String(variation_code).trim()))
+                ? String(variation_code).trim()
+                : '';
+            if (data.variations && data.variations.length > 0) {
                 variation_data +=
                     `<input type="text" class="has_size" data-has-size="true" hidden>
-                                <select name="product_variation_id[${indexToUse}]" id="variation_id" class="form-control size" required>
-                                    <option value="">Select Variation</option>`;
+                                <select name="product_variation_id[${indexToUse}]" class="form-control size" required>
+                                    <option value="">{{ __('Select Variation') }}</option>`;
 
                 $.each(data.variations, function(index, value) {
-                    if (parseFloat(value.stock) <= 0) return;
-                    let selected = (value.id == variation_code) ? "selected" : "";
-                    variation_data += "<option stock='" + value.stock + "' value='" + value.id + "' " + selected +
-                        ">" +
-                        value.size + " - " + value.color + " - " + value.stock + "</option>";
+                    let selected = (validVariationCode !== '' && String(value.id) === validVariationCode) ? "selected" : "";
+                    let labelParts = [];
+                    if (value.size) labelParts.push(value.size);
+                    if (value.color) labelParts.push(value.color);
+                    let labelText = labelParts.length > 0 ? labelParts.join(' - ') : ('Variation #' + value.id);
+                    variation_data += `<option stock="${value.stock}" value="${value.id}" ${selected}>${labelText} (${value.stock})</option>`;
                 });
 
                 variation_data += '</select>';
             } else {
                 variation_data =
-                    `<input type="text" class="has_size" data-has-size="false" hidden>`;
+                    `<input type="text" class="has_size" data-has-size="false" hidden>
+                     <input type="hidden" name="product_variation_id[${indexToUse}]" value="">`;
             }
+
+            let isImei = data.product.imei == 1 || data.product.imei == '1';
+            let defaultQty = isImei ? 0 : 1;
+            let defaultSubtotal = (purchaseRate * defaultQty).toFixed(2);
+
             if (data.product.is_service == 0) {
-                let isImei = data.product.imei == 1 || data.product.imei == '1';
                 let readonlyAttr = isImei ? 'readonly' : '';
-                if (data.product.unit.related_unit == null) {
+                if (!data.product.unit || data.product.unit.related_unit == null) {
+                    let unitName = data.product.unit ? data.product.unit.name : 'pcs';
+                    let relVal = data.product.unit ? (data.product.unit.related_value || 1) : 1;
                     quantity_data =
                         `<input type="text" class="has_sub_unit" hidden value="false">
-                            <label class="ml-2 mr-2" style="padding-top: 5px;">${data.product.unit.name}:</label>
-                            <input type="number" value="${data.stock_qty}" class="form-control col main_qty" name="new_main_qty[${indexToUse}]" 
-                            data-value="${data.stock_qty}" data-related="${data.product.unit.related_value}" 
+                            <label>${unitName}:</label>
+                            <input type="number" step="1" value="${defaultQty}" class="form-control main_qty" name="new_main_qty[${indexToUse}]" 
+                            data-value="${defaultQty}" data-related="${relVal}" 
                             ${readonlyAttr}
-                            onkeydown="return event.keyCode !== 190" min="0"
-                            onchange="recalcRow(this)" oninput="recalcRow(this)">`;
+                            onkeydown="return event.keyCode !== 190" min="${isImei ? 0 : 1}"
+                            onchange="recalcRow(this)" oninput="recalcRow(this)">
+                            <input type="hidden" value="0" class="sub_qty" name="new_sub_qty[${indexToUse}]">`;
                 } else {
+                    let relVal = parseFloat(data.product.unit.related_value) || 1;
                     quantity_data =
                         `<input type="text" class="has_sub_unit" hidden value="true">
-                            <input type="text" class="conversion" hidden value="${data.product.unit.related_value}">
-                            <label class="mr-1 ml-1" style="padding-top: 5px;">${data.product.unit.name}:</label>
-                            <input type="number" value="${data.stock_qty / (data.product.unit.related_value || 1) | 0}" class="form-control col main_qty mr-1" name="new_main_qty[${indexToUse}]" 
-                            data-value="${data.stock_qty}" data-related="${data.product.unit.related_value}" 
+                            <input type="text" class="conversion" hidden value="${relVal}">
+                            <label>${data.product.unit.name}:</label>
+                            <input type="number" step="1" value="${defaultQty}" class="form-control main_qty" name="new_main_qty[${indexToUse}]" 
+                            data-value="${defaultQty}" data-related="${relVal}" 
                             ${readonlyAttr}
                             onkeydown="return event.keyCode !== 190" min="0"
                             onchange="recalcRow(this)" oninput="recalcRow(this)">
 
-                            <label class="mr-1" style="padding-top: 5px;">${data.product.unit.related_unit ? data.product.unit.related_unit.name : 'sub'}:</label>
-                            <input type="number" value="${data.stock_qty % (data.product.unit.related_value || 1)}" class="form-control sub_qty mr-1" style="width: 80px; flex: none;" name="new_sub_qty[${indexToUse}]"  
-                            onkeydown="return event.keyCode !== 190" min="0" max="${data.product.unit.related_value-1}"
+                            <label>${data.product.unit.related_unit ? data.product.unit.related_unit.name : 'sub'}:</label>
+                            <input type="number" step="1" value="0" class="form-control sub_qty" name="new_sub_qty[${indexToUse}]"  
+                            onkeydown="return event.keyCode !== 190" min="0" max="${relVal - 1}"
                             onchange="recalcRow(this)" oninput="recalcRow(this)">`;
                 }
             } else {
                 quantity_data =
-                    `
-                            <label class="ml-2 mr-2" style="padding-top: 5px;">pcs:</label>
-                            <input type="number" value="1" class="form-control col main_qty" name="new_main_qty[${indexToUse}]" onkeydown="return event.keyCode !== 190" min="0">`;
-                name_data = `
-                ${data.product.name}
-                    
-                    <input type="hidden" class="name" value="${name.replace(/[&\/\\#,+()$~%.'":*?<>{}]/g, '')}" name="name[]" />
-                    
-                `;
+                    `<input type="text" class="has_sub_unit" hidden value="false">
+                     <label>pcs:</label>
+                     <input type="number" step="1" value="1" class="form-control main_qty" name="new_main_qty[${indexToUse}]" onkeydown="return event.keyCode !== 190" min="1" onchange="recalcRow(this)" oninput="recalcRow(this)">
+                     <input type="hidden" value="0" class="sub_qty" name="new_sub_qty[${indexToUse}]">`;
             }
             let dom = `
                 <tr id="tbody_tr">
-                    <td class="table_data_style_left" style="min-width: 100px;">
+                    <td class="table_data_style_left product-name-cell">
                         ${data.product.name + " - " + data.product.barcode }
                         <input type="hidden" class="name" value="${name.replace(/[&\/\\#,+()$~%.'":*?<>{}]/g, '')}" name="name[]" />
                         <input type="hidden" value="${data.product.id}" name="product_id[${indexToUse}]" />
                     </td>
                     @if (env('APP_IMEI') == 'yes')
                         <td>
-                        ${data.product.imei == 1 || data.product.imei == '1' ? `
+                        ${isImei ? `
                             <button type="button" class="btn btn-sm btn-info btn-enter-imei" data-id="${indexToUse}">
                                 <i class="fa fa-barcode"></i> Add IMEI (<span class="imei-count">0</span>)
                             </button>
@@ -874,10 +920,15 @@
                         ` : ''}
                         </td>
                     @endif
-                    <td style="min-width: 120px;">
+                    @if (env('APP_SC') == 'yes')
+                    <td>
                         ${variation_data}
-                        <input type="hidden" name="product_variation_id[${indexToUse}]"  value="${variation_code ?? ''}">
                     </td>
+                    @else
+                    <td>
+                        ${variation_data}
+                    </td>
+                    @endif
                     @if (is_rack_enabled())
                     <td>
                         <select name="new_rack_ids[${indexToUse}][]" class="form-control select2-rack" multiple data-placeholder="{{ __('Select Rack') }}" style="width: 100%;">
@@ -886,10 +937,10 @@
                     </td>
                     @endif
                     <td>
-                        <input type="number" style="min-width: 100px;" value="${purchaseRate}" class="form-control rate" name="new_rate[${indexToUse}]" />
+                        <input type="number" step="any" value="${purchaseRate}" class="form-control rate rate-input" name="new_rate[${indexToUse}]" onchange="recalcRow(this)" oninput="recalcRow(this)" />
                     </td>
                     <td>
-                        <div class="form-row" style="min-width: 100px;">
+                        <div class="qty-inline-wrap">
                             ${quantity_data}
                         </div>
                     </td>
@@ -903,10 +954,10 @@
                     </td>
                     @endif
                     <td>
-                        <input type="number" style="min-width: 100px;"  name="new_subtotal_input[${indexToUse}]" class="form-control sub_total" value="${purchaseRate}"/>
+                        <input type="number" step="any" name="new_subtotal_input[${indexToUse}]" class="form-control sub_total subtotal-input" value="${defaultSubtotal}"/>
                     </td>
                     <td class="table_data_style_right">
-                        <a href="#" class="remove-btn item-index" data-value="${indexToUse}"><i class="fa fa-trash"></i></a>
+                        <a href="#" class="remove-btn item-index" data-value="${indexToUse}"><i class="fa fa-trash text-danger"></i></a>
                     </td>
                 </tr>
             `;
