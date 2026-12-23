@@ -792,6 +792,9 @@
 
         function domPrepend(data = null, index = null, variation_code = null) {
             var name = data.product.name;
+            var purchaseRate = (data.product_cost_price !== undefined && data.product_cost_price !== null)
+                ? data.product_cost_price
+                : data.product.purchase_price;
             var quantity_data = '';
             var variation_data = ``;
             var indexToUse = nextRowIndex++;
@@ -883,7 +886,7 @@
                     </td>
                     @endif
                     <td>
-                        <input type="number" style="min-width: 100px;" value="${data.product.purchase_price}" class="form-control rate" name="new_rate[${indexToUse}]" />
+                        <input type="number" style="min-width: 100px;" value="${purchaseRate}" class="form-control rate" name="new_rate[${indexToUse}]" />
                     </td>
                     <td>
                         <div class="form-row" style="min-width: 100px;">
@@ -900,7 +903,7 @@
                     </td>
                     @endif
                     <td>
-                        <input type="number" style="min-width: 100px;"  name="new_subtotal_input[${indexToUse}]" class="form-control sub_total" value="${data.product.purchase_price}"/>
+                        <input type="number" style="min-width: 100px;"  name="new_subtotal_input[${indexToUse}]" class="form-control sub_total" value="${purchaseRate}"/>
                     </td>
                     <td class="table_data_style_right">
                         <a href="#" class="remove-btn item-index" data-value="${indexToUse}"><i class="fa fa-trash"></i></a>

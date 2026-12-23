@@ -685,6 +685,9 @@
                         let isImei = data.product.imei == 1 || data.product.imei == '1';
                         let readonly = isImei ? 'readonly' : '';
                         let disabled = isImei ? 'disabled' : '';
+                        let purchaseRate = (data.product_cost_price !== undefined && data.product_cost_price !== null)
+                            ? data.product_cost_price
+                            : data.product.purchase_price;
 
                         // Iterate over variations
                         if (data.variations.length > 0) {
@@ -768,7 +771,7 @@
                                             @endif
                                             <td>
                                                 <div class="form-row text-center" style="width:100px">
-                                                    <input type="number" value="${data.product.purchase_price}" 
+                                                    <input type="number" value="${purchaseRate}" 
                                                         class="form-control rate" name="new_rate[${index}]" required>
                                                 </div>
                                             </td>
@@ -865,7 +868,7 @@
                                     @endif
                                     <td>
                                         <div class="form-row text-center" style="width:100px">
-                                        <input type="number" value="${data.product.purchase_price}" 
+                                        <input type="number" value="${purchaseRate}" 
                                             class="form-control rate" name="new_rate[${data.product.id}]" required>
                                         </div>
                                     </td>

@@ -231,14 +231,11 @@ class ReturnSaleController extends Controller
                             ->update(['status' => 1]);
                     }
 
-                    $newMainQty = $invoiceItem->main_qty - $mainQty;
-                    $newSubQty  = $invoiceItem->sub_qty - $subQty;
+                    $newRtnMain = (float) $invoiceItem->rtn_main + (float) $mainQty;
+                    $newRtnSub  = (float) $invoiceItem->rtn_sub + (float) $subQty;
 
-                    $newRtnMain = $invoiceItem->rtn_main + $mainQty;
-                    $newRtnSub  = $invoiceItem->rtn_sub + $subQty;
-
-                    $actualMain = $newMainQty;
-                    $actualSub  = $newSubQty;
+                    $actualMain = max(0, (float) $invoiceItem->main_qty - $newRtnMain);
+                    $actualSub  = max(0, (float) $invoiceItem->sub_qty - $newRtnSub);
 
                     $isReturn = ($actualMain <= 0 && $actualSub <= 0) ? 1 : 0;
 

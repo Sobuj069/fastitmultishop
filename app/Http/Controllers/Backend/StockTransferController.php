@@ -361,16 +361,20 @@ class StockTransferController extends Controller
                 $purchase_item->product_variation_id = $item->product_variation_id;
                 $purchase_item->rate = $item->rate;
                 $purchase_item->main_qty = $item->main_qty;
-                $purchase_item->sub_qty = $item->sub_qty;
+                $purchase_item->sub_qty = $item->sub_qty ?? 0;
+                $purchase_item->actual_main = $item->main_qty;
+                $purchase_item->actual_sub = $item->sub_qty ?? 0;
                 
-                if ($find_unit->unit->related_unit == null) {
+                if (!$find_unit || !$find_unit->unit || $find_unit->unit->related_unit == null) {
                     $purchase_item->stock_qty = $item->main_qty;
                 } else {
-                    $purchase_item->stock_qty = ($item->main_qty * $find_unit->unit->related_value) + $item->sub_qty;
+                    $factor = ((float) $find_unit->unit->related_value > 0) ? (float) $find_unit->unit->related_value : 1.0;
+                    $purchase_item->stock_qty = ($item->main_qty * $factor) + ($item->sub_qty ?? 0);
                 }
 
                 $purchase_item->imei = $item->imei;
                 $purchase_item->subtotal = $item->sub_total;
+                $purchase_item->actual_total = $item->sub_total;
                 $purchase_item->date = $transfer->date;
                 $purchase_item->save();
             }

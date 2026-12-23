@@ -681,8 +681,8 @@
                                             @if (env('APP_SC') == 'yes' && $data->product_variations->count() > 0)
                                                 @php
                                                     $userBranchId = auth()->user() ? auth()->user()->branch_id : 1;
-                                                    $filterBranchId = session('branch_filter_id', $userBranchId);
-                                                    $activeBranchId = ($userBranchId == 1 && $filterBranchId) ? $filterBranchId : $userBranchId;
+                                                    $filterBranchId = session('branch_filter_id', null);
+                                                    $activeBranchId = ($userBranchId == 1) ? ($filterBranchId ?: null) : $userBranchId;
                                                     
                                                     $var_total = 0;
                                                     foreach ($data->product_variations as $variation) {

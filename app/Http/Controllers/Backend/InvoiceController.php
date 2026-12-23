@@ -741,6 +741,7 @@ class InvoiceController extends Controller
                 ? $request->branch_id 
                 : $userBranchId;
 
+            $requestedQtyMap = [];
             foreach ($request->product_id as $key => $productId) {
                 $product = Product::find($productId);
                 if (!$product || $product->is_service == 1) {
@@ -768,29 +769,44 @@ class InvoiceController extends Controller
 
                 $mainQty = (float)($request->main_qty[$key] ?? 1);
                 $subQty  = (float)($request->sub_qty[$key] ?? 0);
-                $relatedValue = ($product->unit && $product->unit->related_value) ? (float)$product->unit->related_value : 1;
-                $saleQty = ($product->unit && $product->unit->related_unit != null) ? ($mainQty * $relatedValue) + $subQty : $mainQty;
+                $hasSubUnit = ($product->unit && $product->unit->related_unit != null);
+                $relatedValue = ($hasSubUnit && (float) $product->unit->related_value > 0) ? (float) $product->unit->related_value : 1.0;
+                $saleQty = $hasSubUnit ? ($mainQty * $relatedValue) + $subQty : $mainQty;
 
                 if ($saleQty <= 0) {
                     session()->flash('error', __('Quantity for product ":prod" must be greater than zero.', ['prod' => $product->name]));
                     return redirect()->back()->withInput();
                 }
 
+                $mapKey = $productId . '_' . ($variationId ? (string) $variationId : '0');
+                if (!isset($requestedQtyMap[$mapKey])) {
+                    $requestedQtyMap[$mapKey] = [
+                        'product' => $product,
+                        'variation_id' => $variationId ?: null,
+                        'qty' => 0.0,
+                    ];
+                }
+                $requestedQtyMap[$mapKey]['qty'] += $saleQty;
+            }
+
+            // Validate combined requested quantities across duplicate cart rows strictly per variation/product
+            foreach ($requestedQtyMap as $reqEntry) {
+                $product = $reqEntry['product'];
+                $variationId = $reqEntry['variation_id'];
+                $saleQty = $reqEntry['qty'];
+
                 if ($variationId && $appScEnabled) {
-                    $varStock = variation_stock($variationId, $targetBranchId);
+                    $varStock = (float) variation_stock($variationId, $targetBranchId);
                     if ($varStock < $saleQty) {
-                        $prodStock = (float) product_fake_stock_val($product, $targetBranchId);
-                        if ($prodStock < $saleQty) {
-                            $variation = \App\Models\ProductVariation::with('size', 'color')->find($variationId);
-                            $varName = trim(($variation?->size?->size ?? '') . ' ' . ($variation?->color?->color ?? ''));
-                            session()->flash('error', __('Stock Out Error: Variation ":var" of product ":prod" is out of stock! Available: :avail, Requested: :req.', [
-                                'var' => $varName ?: "#{$variationId}",
-                                'prod' => $product->name,
-                                'avail' => $varStock,
-                                'req' => $saleQty
-                            ]));
-                            return redirect()->back()->withInput();
-                        }
+                        $variation = \App\Models\ProductVariation::with('size', 'color')->find($variationId);
+                        $varName = trim(($variation?->size?->size ?? '') . ' ' . ($variation?->color?->color ?? ''));
+                        session()->flash('error', __('Stock Out Error: Variation ":var" of product ":prod" is out of stock! Available: :avail, Requested: :req.', [
+                            'var' => $varName ?: "#{$variationId}",
+                            'prod' => $product->name,
+                            'avail' => $varStock,
+                            'req' => $saleQty
+                        ]));
+                        return redirect()->back()->withInput();
                     }
                 } else {
                     $prodStock = (float) product_fake_stock_val($product, $targetBranchId);
@@ -1912,6 +1928,15 @@ class InvoiceController extends Controller
             }
         });
 
+        // Keep purchase_items.stock_qty strictly synced with actual transactions for all touched products
+        $touchedProductIds = collect($oldItems)->pluck('product_id')
+            ->merge($request->input('product_id', []))
+            ->filter()
+            ->unique();
+        foreach ($touchedProductIds as $tPid) {
+            resyncProductStockQty((int) $tPid);
+        }
+
         session()->flash('success', __('Invoice Updated Successfully'));
         logActivity('Update Invoice', "Invoice #{$invoice->invoice_no} updated", $invoice);
         return redirect()->route('invoice.print', $invoice->id);
@@ -2284,6 +2309,15 @@ class InvoiceController extends Controller
             $invoice->save();
         });
 
+        // Keep purchase_items.stock_qty strictly synced with actual transactions for exchanged products
+        $touchedProductIds = InvoiceItem::where('invoice_id', $invoice->id)->pluck('product_id')
+            ->merge($request->input('product_id', []))
+            ->filter()
+            ->unique();
+        foreach ($touchedProductIds as $tPid) {
+            resyncProductStockQty((int) $tPid);
+        }
+
         session()->flash('success', __('Successfully updated exchange invoice.'));
         logActivity('Exchange Invoice', "Invoice #{$invoice->invoice_no} exchanged", $invoice);
         return redirect()->route('invoice.index');
@@ -2359,10 +2393,17 @@ class InvoiceController extends Controller
         }
 
         // Capture info before delete
+        $touchedProductIds = $invoiceItems->pluck('product_id')->filter()->unique();
         $invoice->load('customer', 'invoiceItems.product');
         logActivity('Delete Invoice', "Invoice #{$invoice->invoice_no} for {$invoice->customer?->name} deleted", $invoice);
 
         $invoice->delete();
+
+        // Keep purchase_items.stock_qty strictly synced with actual transactions after deletion
+        foreach ($touchedProductIds as $tPid) {
+            resyncProductStockQty((int) $tPid);
+        }
+
         session()->flash('success', __('Invoice deleted successfully'));
         return back();
     }

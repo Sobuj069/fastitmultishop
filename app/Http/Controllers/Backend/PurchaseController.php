@@ -789,10 +789,11 @@ class PurchaseController extends Controller
             $this->createPurchaseUpd($request, $purchase->id, 'Purchase');
         });
 
-        // Recalculate invoice FIFO costs for the modified products
+        // Recalculate invoice FIFO costs and resync stock_qty for all modified/removed products
         $productIds = is_array($request->product_id) ? array_unique($request->product_id) : [];
         foreach ($productIds as $product_id) {
             recalculateInvoiceProfit($product_id, $purchase->branch_id);
+            resyncProductStockQty($product_id);
         }
 
         $purchase->load('supplier', 'purchaseItems.product');

@@ -541,6 +541,13 @@ class OthersController extends Controller
         $data['stock_qty'] = product_stock_check($data['product'], $activeBranchId);
         $data['pure_stock'] = product_fake_stock_val($data['product'], $activeBranchId);
 
+        // Preserve the product's own configured cost price (products.purchase_price)
+        // before overwriting purchase_price with FIFO/latest purchase cost for POS/Sale screens.
+        $rawProductCost = (float) ($data['product']->purchase_price ?? 0);
+        $data['product_cost_price'] = (function_exists('can_view_purchase_price') && !can_view_purchase_price())
+            ? 0
+            : round($rawProductCost, 2);
+
         if (function_exists('product_purchase_unit_cost')) {
             $data['product']->purchase_price = round(product_purchase_unit_cost($data['product'], $activeBranchId), 2);
         }

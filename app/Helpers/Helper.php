@@ -2068,30 +2068,27 @@ function restoreToFIFO($productId, $qtyToRestore, $variationId = null, $branchId
     foreach ($purchaseItems as $item) {
         if ($remaining <= 0) break;
 
-        // Calculate capacity of this purchase item
+        // Calculate capacity of this purchase item from net purchased quantity (main_qty - rtn_main)
+        // so transfer receives without actual_main still compute exact capacity and stock_qty can never exceed purchased qty.
         $related_value = 1.0;
         if ($product->unit && $product->unit->related_unit != null && $product->unit->related_value > 0) {
             $related_value = (float) $product->unit->related_value;
         }
-        $actual_sub = ($product->unit && $product->unit->related_unit != null) ? (float) ($item->actual_sub ?? 0) : 0.0;
-        $actual_main = (float) $item->actual_main;
-        $item_capacity = ($actual_main * $related_value) + $actual_sub;
+        $hasSub = ($product->unit && $product->unit->related_unit != null);
+        $net_main = max(0.0, (float) ($item->main_qty ?? 0) - (float) ($item->rtn_main ?? 0));
+        $net_sub  = $hasSub ? max(0.0, (float) ($item->sub_qty ?? 0) - (float) ($item->rtn_sub ?? 0)) : 0.0;
+        $item_capacity = ($net_main * $related_value) + $net_sub;
 
-        // Calculate how much stock can be restored to this item
-        $can_restore = max(0.0, $item_capacity - (float)$item->stock_qty);
+        // Calculate how much stock can safely be restored to this item without exceeding capacity
+        $can_restore = max(0.0, $item_capacity - (float) $item->stock_qty);
         $restore_to_this_item = min($remaining, $can_restore);
 
         if ($restore_to_this_item > 0) {
-            $item->update(['stock_qty' => $item->stock_qty + $restore_to_this_item]);
+            $item->update(['stock_qty' => round((float) $item->stock_qty + $restore_to_this_item, 2)]);
             $remaining -= $restore_to_this_item;
         }
     }
-
-    // Fallback: If there's still remaining quantity, add it to the first item (the most recent purchase item)
-    if ($remaining > 0 && $purchaseItems->isNotEmpty()) {
-        $firstItem = $purchaseItems->first();
-        $firstItem->update(['stock_qty' => $firstItem->stock_qty + $remaining]);
-    }
+    // Intentionally do NOT add unallocated $remaining beyond batch capacity (prevents phantom stock).
 }
 
 
@@ -2320,8 +2317,8 @@ function variation_stock($variation, $branchId = null)
 {
     if ($branchId === null) {
         $userBranchId = auth()->user() ? auth()->user()->branch_id : 1;
-        $filterBranchId = session('branch_filter_id', $userBranchId);
-        $branchId = ($userBranchId == 1 && $filterBranchId) ? $filterBranchId : $userBranchId;
+        $filterBranchId = session('branch_filter_id', null);
+        $branchId = ($userBranchId == 1) ? ($filterBranchId ?: null) : $userBranchId;
     }
 
     $query = PurchaseItem::where('product_variation_id', $variation);
@@ -3590,6 +3587,8 @@ if (!function_exists('resyncProductStockQty')) {
             return (int) ($pi->branch_id ?? 0);
         });
 
+        $branchBatchStocks = [];
+
         foreach ($groupedByBranch as $branchId => $branchPurchaseItems) {
             $groupedByVar = $branchPurchaseItems->groupBy(function ($pi) {
                 return $pi->product_variation_id ? (string) $pi->product_variation_id : '';
@@ -3609,111 +3608,150 @@ if (!function_exists('resyncProductStockQty')) {
                     $batchStocks[$pi->id] = max(0.0, $gross - $returned);
                 }
 
-                // 2. Apply Adjust In (stock_status = 1) to latest batch
-                $adjInQuery = AdjustStockItem::where('product_id', $product->id)
-                    ->where('stock_status', 1);
-                if ($branchId > 0) {
-                    $adjInQuery->where('branch_id', $branchId);
-                }
-                if ($variationId !== null) {
-                    $adjInQuery->where('product_variation_id', $variationId);
-                } else {
-                    $adjInQuery->whereNull('product_variation_id');
-                }
-                $adjInQty = 0.0;
-                foreach ($adjInQuery->get() as $adj) {
-                    $adjInQty += $toBase($adj->main_qty, $adj->sub_qty);
-                }
-                if ($adjInQty > 0) {
-                    $lastItem = $items->last();
-                    $batchStocks[$lastItem->id] += $adjInQty;
-                }
+                // Track batchStocks under branch so any unmapped outflow can fall back within the branch
+                $branchBatchStocks[$branchId][$varKey] = [
+                    'items' => $items,
+                    'stocks' => $batchStocks,
+                ];
+            }
 
-                // 3. Outflows:
-                //    a) Active sales net of sale returns (excluding cancelled/fully-returned invoices with status = 2)
-                $invQuery = InvoiceItem::where('product_id', $product->id)
-                    ->whereHas('invoice', function ($q) {
-                        $q->where(function ($sq) {
-                            $sq->whereNull('status')->orWhere('status', '!=', 2);
-                        });
+            // 2. Gather Adjust In (stock_status = 1) per variation bucket (or fallback to first bucket if variation has no purchase batch)
+            $adjInQuery = AdjustStockItem::where('product_id', $product->id)
+                ->where('stock_status', 1);
+            if ($branchId > 0) {
+                $adjInQuery->where('branch_id', $branchId);
+            }
+            foreach ($adjInQuery->get() as $adj) {
+                $vKey = $adj->product_variation_id ? (string) $adj->product_variation_id : '';
+                $targetKey = isset($branchBatchStocks[$branchId][$vKey]) ? $vKey : $damageTargetKey;
+                $lastItem = $branchBatchStocks[$branchId][$targetKey]['items']->last();
+                if ($lastItem) {
+                    $branchBatchStocks[$branchId][$targetKey]['stocks'][$lastItem->id] += $toBase($adj->main_qty, $adj->sub_qty);
+                }
+            }
+
+            // 3. Gather all Outflows per bucket (any outflow whose variation has no purchase batch falls back to overflow pool)
+            $bucketOut = array_fill_keys(array_keys($branchBatchStocks[$branchId]), 0.0);
+            $overflowOut = 0.0;
+
+            //    a) Active sales net of sale returns (excluding cancelled/fully-returned invoices with status = 2)
+            $invQuery = InvoiceItem::where('product_id', $product->id)
+                ->whereHas('invoice', function ($q) {
+                    $q->where(function ($sq) {
+                        $sq->whereNull('status')->orWhere('status', '!=', 2);
                     });
-                if ($branchId > 0) {
-                    $invQuery->where('branch_id', $branchId);
-                }
-                if ($variationId !== null) {
-                    $invQuery->where('product_variation_id', $variationId);
+                });
+            if ($branchId > 0) {
+                $invQuery->where('branch_id', $branchId);
+            }
+            foreach ($invQuery->get() as $invItem) {
+                $sold = $toBase($invItem->main_qty, $invItem->sub_qty);
+                $rtn  = $toBase($invItem->rtn_main, $invItem->rtn_sub);
+                $net  = max(0.0, $sold - $rtn);
+                if ($net <= 0) continue;
+
+                $vKey = $invItem->product_variation_id ? (string) $invItem->product_variation_id : '';
+                if (isset($bucketOut[$vKey])) {
+                    $bucketOut[$vKey] += $net;
                 } else {
-                    $invQuery->whereNull('product_variation_id');
+                    $overflowOut += $net;
                 }
-                $netSoldQty = 0.0;
-                foreach ($invQuery->get() as $invItem) {
-                    $sold = $toBase($invItem->main_qty, $invItem->sub_qty);
-                    $rtn  = $toBase($invItem->rtn_main, $invItem->rtn_sub);
-                    $netSoldQty += max(0.0, $sold - $rtn);
-                }
+            }
 
-                //    b) Active transfers out (status != 2)
-                $transQuery = TransferItem::where('product_id', $product->id)
-                    ->where(function ($q) {
-                        $q->whereNull('status')->orWhere('status', '!=', 2);
-                    });
-                if ($branchId > 0) {
-                    $transQuery->where('from_branch_id', $branchId);
-                }
-                if ($variationId !== null) {
-                    $transQuery->where('product_variation_id', $variationId);
+            //    b) Active transfers out (status != 2)
+            $transQuery = TransferItem::where('product_id', $product->id)
+                ->where(function ($q) {
+                    $q->whereNull('status')->orWhere('status', '!=', 2);
+                });
+            if ($branchId > 0) {
+                $transQuery->where('from_branch_id', $branchId);
+            }
+            foreach ($transQuery->get() as $trItem) {
+                $qty = $toBase($trItem->main_qty, $trItem->sub_qty);
+                if ($qty <= 0) continue;
+
+                $vKey = $trItem->product_variation_id ? (string) $trItem->product_variation_id : '';
+                if (isset($bucketOut[$vKey])) {
+                    $bucketOut[$vKey] += $qty;
                 } else {
-                    $transQuery->whereNull('product_variation_id');
+                    $overflowOut += $qty;
                 }
-                $transferOutQty = 0.0;
-                foreach ($transQuery->get() as $trItem) {
-                    $transferOutQty += $toBase($trItem->main_qty, $trItem->sub_qty);
-                }
+            }
 
-                //    c) Damages
-                $damageQty = 0.0;
-                if ((string) $varKey === $damageTargetKey) {
-                    $dmgQuery = DamageItem::where('product_id', $product->id);
-                    if ($branchId > 0) {
-                        $dmgQuery->where('branch_id', $branchId);
-                    }
-                    foreach ($dmgQuery->get() as $dmg) {
-                        $damageQty += $toBase($dmg->main_qty, $dmg->sub_qty);
-                    }
+            //    c) Damages (no variation column -> attach to non-variation bucket, else first bucket)
+            $dmgQuery = DamageItem::where('product_id', $product->id);
+            if ($branchId > 0) {
+                $dmgQuery->where('branch_id', $branchId);
+            }
+            foreach ($dmgQuery->get() as $dmg) {
+                $qty = $toBase($dmg->main_qty, $dmg->sub_qty);
+                if ($qty > 0) {
+                    $bucketOut[$damageTargetKey] += $qty;
                 }
+            }
 
-                //    d) Adjust Out (stock_status = 0)
-                $adjOutQuery = AdjustStockItem::where('product_id', $product->id)
-                    ->where('stock_status', 0);
-                if ($branchId > 0) {
-                    $adjOutQuery->where('branch_id', $branchId);
-                }
-                if ($variationId !== null) {
-                    $adjOutQuery->where('product_variation_id', $variationId);
+            //    d) Adjust Out (stock_status = 0)
+            $adjOutQuery = AdjustStockItem::where('product_id', $product->id)
+                ->where('stock_status', 0);
+            if ($branchId > 0) {
+                $adjOutQuery->where('branch_id', $branchId);
+            }
+            foreach ($adjOutQuery->get() as $adj) {
+                $qty = $toBase($adj->main_qty, $adj->sub_qty);
+                if ($qty <= 0) continue;
+
+                $vKey = $adj->product_variation_id ? (string) $adj->product_variation_id : '';
+                if (isset($bucketOut[$vKey])) {
+                    $bucketOut[$vKey] += $qty;
                 } else {
-                    $adjOutQuery->whereNull('product_variation_id');
+                    $overflowOut += $qty;
                 }
-                $adjOutQty = 0.0;
-                foreach ($adjOutQuery->get() as $adj) {
-                    $adjOutQty += $toBase($adj->main_qty, $adj->sub_qty);
-                }
+            }
 
-                $remainingOut = $netSoldQty + $transferOutQty + $damageQty + $adjOutQty;
-
-                // 4. Deduct outflows in FIFO order
-                foreach ($items as $pi) {
+            // 4. Deduct each bucket's outflows in FIFO order; carry any shortfall into branch overflow pool
+            foreach ($branchBatchStocks[$branchId] as $varKey => &$bucket) {
+                $remainingOut = $bucketOut[$varKey];
+                foreach ($bucket['items'] as $pi) {
                     if ($remainingOut <= 0) {
                         break;
                     }
-                    $avail = $batchStocks[$pi->id];
+                    $avail = $bucket['stocks'][$pi->id];
                     $deduct = min($avail, $remainingOut);
-                    $batchStocks[$pi->id] = max(0.0, $avail - $deduct);
+                    $bucket['stocks'][$pi->id] = max(0.0, $avail - $deduct);
                     $remainingOut -= $deduct;
                 }
+                if ($remainingOut > 0) {
+                    $overflowOut += $remainingOut;
+                }
+            }
+            unset($bucket);
 
-                // 5. Save recalculated stock_qty
-                foreach ($items as $pi) {
-                    $newQty = round($batchStocks[$pi->id], 2);
+            // Apply overflow outflows (e.g. null-variation sale or cross-variation oversell) in FIFO order across remaining branch batches
+            if ($overflowOut > 0) {
+                $allBranchItems = $branchPurchaseItems->sortBy(function ($pi) {
+                    return ($pi->date ?? '') . '_' . str_pad((string) $pi->id, 12, '0', STR_PAD_LEFT);
+                });
+                $varKeyByPiId = [];
+                foreach ($branchBatchStocks[$branchId] as $varKey => $bucket) {
+                    foreach ($bucket['items'] as $pi) {
+                        $varKeyByPiId[$pi->id] = $varKey;
+                    }
+                }
+                foreach ($allBranchItems as $pi) {
+                    if ($overflowOut <= 0) break;
+                    $vk = $varKeyByPiId[$pi->id];
+                    $avail = $branchBatchStocks[$branchId][$vk]['stocks'][$pi->id];
+                    if ($avail <= 0) continue;
+                    $deduct = min($avail, $overflowOut);
+                    $branchBatchStocks[$branchId][$vk]['stocks'][$pi->id] = max(0.0, $avail - $deduct);
+                    $overflowOut -= $deduct;
+                }
+            }
+
+            // 5. Save recalculated stock_qty for every batch in this branch
+            foreach ($branchBatchStocks[$branchId] as $bucket) {
+                foreach ($bucket['items'] as $pi) {
+                    $newQty = round($bucket['stocks'][$pi->id], 2);
                     $afterTotal += $newQty;
                     if (abs((float) $pi->stock_qty - $newQty) > 0.005) {
                         if (!$dryRun) {
